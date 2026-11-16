@@ -8,8 +8,10 @@ import { Divider } from 'primereact/divider';
 import { Tag } from 'primereact/tag';
 import { TableProps } from '../interfaces';
 import { apiEndpointGet } from '../endpoints';
+import { usePermissions } from '@/layout/context/permissionContext';
 
 const Table = ({ state, setState, formik, handleDelete, getData }: TableProps) => {
+    const { canCreate, canUpdate, canDelete } = usePermissions();
     const renderHeader = () => {
         return (
             <div className="flex flex-wrap align-items-center justify-content-between gap-3">
@@ -46,8 +48,12 @@ const Table = ({ state, setState, formik, handleDelete, getData }: TableProps) =
     const actionBodyTemplate = (rowData: any) => {
         return (
             <div className="flex gap-2 justify-content-center">
-                <Button type="button" icon="pi pi-pencil" outlined onClick={() => { formik.setValues((p: any) => ({ ...p, ...rowData })); setState(p => ({ ...p, edit: true, add: false })); }} tooltip="Edit" tooltipOptions={{ position: 'top' }} />
+                {canUpdate && (
+                <Button type="button" icon="pi pi-pencil" outlined onClick={() => { formik.setValues((p: any) => ({ ...p, ...rowData, status: rowData.status || 'active' })); setState(p => ({ ...p, edit: true, add: false })); }} tooltip="Edit" tooltipOptions={{ position: 'top' }} />
+                )}
+                {canDelete && (
                 <Button type="button" icon="pi pi-trash" outlined severity="danger" onClick={() => setState((p) => ({ ...p, selectedData: [rowData], delete: true }))} tooltip="Hapus" tooltipOptions={{ position: 'top' }} />
+                )}
             </div>
         );
     };
@@ -61,7 +67,7 @@ const Table = ({ state, setState, formik, handleDelete, getData }: TableProps) =
                     style={{ background: isActive ? '#22c55e' : '#ef4444', borderRadius: '8px' }}
                     title={isActive ? 'Aktif' : 'Tidak Aktif'}
                 >
-                    <i className={`pi ${isActive ? 'pi-chevron-down' : 'pi-times'} text-xs font-bold`} />
+                    <i className={`pi ${isActive ? 'pi-check' : 'pi-times'} text-xs font-bold`} />
                 </div>
             </div>
         );
@@ -100,13 +106,17 @@ const Table = ({ state, setState, formik, handleDelete, getData }: TableProps) =
 
             <div className="flex justify-content-between mb-4">
                 <div className="flex flex-row align-items-center gap-2">
+                {canCreate && (
                 <Button type="button" label="Tambah" icon="pi pi-plus" outlined onClick={() => {
                     formik.resetForm();
                     setState(p => ({ ...p, add: true, selectedData: [] }));
                 }} />
-                <Divider layout="vertical" className="hidden md:inline m-0" />
+                )}
+                {canCreate && canDelete && <Divider layout="vertical" className="hidden md:inline m-0" />}
+                {canDelete && (
                 <Button type="button" label={"Hapus" + (state.selectedData.length> 0 ? " (" + state.selectedData.length + ")" : "")} icon="pi pi-trash" outlined severity="danger" onClick={() => setState(p => ({ ...p, delete: true }))} disabled={state.selectedData.length === 0} />
-                <Divider layout="vertical" className="hidden md:inline m-0" />
+                )}
+                {(canCreate || canDelete) && <Divider layout="vertical" className="hidden md:inline m-0" />}
                 <Button type="button" label="Refresh" icon="pi pi-refresh" outlined onClick={() => getData(apiEndpointGet)} loading={state.load} />
                 </div>
             </div>

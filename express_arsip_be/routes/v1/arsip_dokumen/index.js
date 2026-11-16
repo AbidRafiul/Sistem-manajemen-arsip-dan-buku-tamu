@@ -54,6 +54,7 @@ import documentSearch from "./document_search.js";
 import documentHistoryGet from "./document_history_get.js";
 
 import { uploadDocument } from "../../../middleware/upload_document.js";
+import { authorizePermission } from "../../../middleware/authorize.js";
 import dashboardSummary from "./dashboard_summary.js";
 
 // Mount dashboard routes
@@ -64,34 +65,34 @@ router.use("/dashboard", dashboardSummary);
 // ════════════════════════════════════════════════════════════════════════════
 
 // POST /create — Create new document (with full metadata + auto QR)
-router.use("/create", documentCreate);
+router.use("/create", authorizePermission("/edms/archive_document", "hak_buat"), documentCreate);
 
 // POST /upload — Upload dokumen file (standalone, tanpa auto-version)
-router.use("/upload", documentUpload);
+router.use("/upload", authorizePermission("/edms/archive_document", "hak_buat"), documentUpload);
 
 // POST /update — Update document metadata
-router.use("/update", documentUpdate);
+router.use("/update", authorizePermission("/edms/archive_document", "hak_ubah"), documentUpdate);
 
 // POST /delete — Soft delete document
-router.use("/delete", documentDelete);
+router.use("/delete", authorizePermission("/edms/archive_document", "hak_hapus"), documentDelete);
 
 // GET /get — List documents with filters + JOIN master
-router.use("/get", documentGet);
+router.use("/get", authorizePermission("/edms/archive_document", "hak_lihat"), documentGet);
 
 // GET /detail — Document detail + versions + loans + proposal
-router.use("/detail", documentDetail);
+router.use("/detail", authorizePermission("/edms/archive_document", "hak_lihat"), documentDetail);
 
 // GET /preview — Document preview url generator
-router.use("/preview", documentPreview);
+router.use("/preview", authorizePermission("/edms/archive_document", "hak_lihat"), documentPreview);
 
 // GET /number/generate — Auto-generate document number based on branch, classification, category, date, seq
-router.use("/number/generate", documentNumberGenerate);
+router.use("/number/generate", authorizePermission("/edms/archive_document", "hak_buat"), documentNumberGenerate);
 
 // GET /search — Unified Full-Text & Metadata Search
-router.use("/search", documentSearch);
+router.use("/search", authorizePermission("/edms/archive_document", "hak_lihat"), documentSearch);
 
 // GET /history/get — Audit trail changelog per dokumen
-router.use("/history/get", documentHistoryGet);
+router.use("/history/get", authorizePermission("/edms/archive_document", "hak_lihat"), documentHistoryGet);
 
 // ════════════════════════════════════════════════════════════════════════════
 // OCR & FULL-TEXT CONTENT

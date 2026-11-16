@@ -13,7 +13,7 @@ export default function secureHeader(req, res, next) {
   );
   res.setHeader(
     "Access-Control-Allow-Headers",
-    "Content-Type,Authorization,X-Requested-With,X-CSRF-Token,X-Signature,X-Timestamp,X-Credential,X-Endpoint,X-ENDPOINT,x-endpoint"
+    "Content-Type,Authorization,X-Requested-With,X-CSRF-Token,X-Signature,X-Timestamp,x-timestamp,X-Credential,X-Endpoint,X-ENDPOINT,x-endpoint,x-tz,X-Tz,x-filter-cabang,x-exact-cabang,x-uniqueid,X-Uniqueid,x-access-token,x-level"
   );
   if (!req.originalUrl?.toLowerCase().includes("download") && !req.originalUrl?.toLowerCase().includes("file")) {
     res.setHeader("X-Frame-Options", "SAMEORIGIN");

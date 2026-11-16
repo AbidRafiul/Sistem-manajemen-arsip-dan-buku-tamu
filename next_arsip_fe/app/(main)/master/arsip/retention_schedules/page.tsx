@@ -80,7 +80,8 @@ const Page = () => {
                     nama_retensi: input.nama_retensi,
                     tahun_retensi: Number(input.tahun_retensi),
                     tindakan_retensi: input.tindakan_retensi,
-                    deskripsi: input.deskripsi
+                    deskripsi: input.deskripsi,
+                    status: input.status || 'active'
                 };
                 const res = await putData(cEndPoint, oBody);
                 showSuccess(toast, res.data?.message || 'Berhasil Memperbarui Data');
@@ -91,7 +92,8 @@ const Page = () => {
                     nama_retensi: input.nama_retensi,
                     tahun_retensi: Number(input.tahun_retensi),
                     tindakan_retensi: input.tindakan_retensi,
-                    deskripsi: input.deskripsi
+                    deskripsi: input.deskripsi,
+                    status: input.status || 'active'
                 };
                 const res = await postData(apiEndpointCreate, oBody);
                 showSuccess(toast, res.data?.message || 'Berhasil Menyimpan Data');

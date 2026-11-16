@@ -13,6 +13,7 @@ import { showError, showSuccess } from '@/lib/tools/generalTools';
 import Table from './components/display/table';
 import Form from './components/display/form';
 import { initValue, State } from './components/interfaces';
+import { apiEndpoint, apiEndpointLetterTypes } from './components/endpoints';
 
 const initialValues: initValue = {
   id: '',
@@ -26,8 +27,6 @@ const initialValues: initValue = {
   created_by: null,
   updated_by: null,
 };
-
-const apiEndpoint = '/master/surat/template-surat';
 
 const mapTemplateSuratRow = (row: any) => ({
   ...row,
@@ -83,7 +82,7 @@ const Page = () => {
 
   const fetchLetterTypes = async () => {
     try {
-      const res = await getDataRequest('/correspondence/letter-type-management');
+      const res = await getDataRequest(apiEndpointLetterTypes);
       setState((p) => ({ ...p, letterTypes: res.data?.data || [] }));
     } catch (error: any) {
       showError(toast, error?.response?.data?.message || 'Jenis surat gagal diambil');

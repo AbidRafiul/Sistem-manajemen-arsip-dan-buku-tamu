@@ -63,13 +63,26 @@ const Form = ({ state, setState, formik, handleDelete }: any) => {
                         {getFormErrorMessage('deskripsi')}
                     </div>
 
+                    <div className="flex flex-column gap-2 w-full">
+                        <label htmlFor="status" className="text-sm">Status</label>
+                        <Dropdown 
+                            id="status" 
+                            name="status" 
+                            value={formik?.values.status} 
+                            options={[{ label: 'Aktif', value: 'active' }, { label: 'Nonaktif', value: 'nonactive' }]} 
+                            onChange={formik?.handleChange} 
+                            className={isFormFieldInvalid('status') ? 'p-invalid w-full' : 'w-full'} 
+                        />
+                        {getFormErrorMessage('status')}
+                    </div>
+
                     <div className="mt-2">
                         <Button type="submit" label={state?.edit ? 'Perbarui' : 'Simpan'} className="w-full p-button-primary" loading={state?.load} disabled={state?.load} />
                     </div>
                 </form>
             </Dialog>
 
-            <Dialog header="Konfirmasi Hapus" visible={state.delete} onHide={hideDialog} modal style={{ width: '25rem' }} footer={deleteFooterTemplate}>
+            <Dialog header={<div className="flex align-items-center gap-2"><i className="pi pi-exclamation-triangle text-red-500 text-6xl" /><span className="font-bold">Hapus data ini?</span></div>} visible={state.delete} onHide={hideDialog} modal style={{ width: '25rem' }} footer={deleteFooterTemplate}>
                 <div className="flex flex-column align-items-center text-center gap-4 py-4">
                     <i className="pi pi-exclamation-triangle text-red-500 text-6xl" />
                     <div>

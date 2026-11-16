@@ -12,8 +12,9 @@ import Form from './components/display/form';
 import { useSession } from 'next-auth/react';
 import { DataRekap } from '@/types/print-tools';
 import Print from './components/display/print';
-import { apiEndpointGetNavDataEdit, apiEndpointUpdateNav, apiEndpointCreate, apiEndpointUpdate, apiEndpointDelete, apiEndpointGet } from './components/endpoints';
+import { apiEndpointGetNavDataEdit, apiEndpointUpdateNav, apiEndpointCreate, apiEndpointUpdate, apiEndpointDelete, apiEndpointGet, apiEndpointUserPermissionsGet, apiEndpointUserPermissionsUpdate } from './components/endpoints';
 import NavForm from './components/display/navbar';
+import UserPermissionsModal from './components/display/user_permissions_modal';
 
 const Page = () => {
     const toast = useRef<Toast>(null);
@@ -31,6 +32,11 @@ const Page = () => {
         filters: { global: { value: null, matchMode: FilterMatchMode.CONTAINS } },
         session: null,
         submittedData: null,
+        permissionsVisible: false,
+        activeUserForPermissions: null,
+        permissionsNodes: [],
+        permissionsLoading: false,
+        permissionsSaving: false,
         masterData: {
             branches: [],
             positions: [],
@@ -262,7 +268,7 @@ const Page = () => {
         } finally {
             setState((p) => ({ ...p, load: false }));
         }
-    }
+    };
 
     const getData = async (apiEndpoint: string, isExact: boolean = true) => {
         setState((p) => ({ ...p, load: true }));
@@ -325,6 +331,91 @@ const Page = () => {
         }
     };
 
+    const handleOpenPermissions = async (user: any) => {
+        setState((p) => ({
+            ...p,
+            activeUserForPermissions: user,
+            permissionsVisible: true,
+            permissionsLoading: true,
+            permissionsNodes: []
+        }));
+
+        try {
+            const userId = user.id_pengguna || user.id;
+            const res = await postData(apiEndpointUserPermissionsGet, { id_pengguna: userId });
+            setState((p) => ({
+                ...p,
+                permissionsNodes: res.data?.data || [],
+                permissionsLoading: false
+            }));
+        } catch (error: any) {
+            showError(toast, error?.response?.data?.message || 'Gagal memuat hak akses pengguna');
+            setState((p) => ({ ...p, permissionsLoading: false }));
+        }
+    };
+
+    const collectPermissions = (nodesList: any[], flatList: any[] = []) => {
+        nodesList.forEach((node) => {
+            flatList.push(node.data);
+            if (node.children && node.children.length > 0) {
+                collectPermissions(node.children, flatList);
+            }
+        });
+        return flatList;
+    };
+
+    const handleSavePermissions = async () => {
+        const activeUser = state.activeUserForPermissions;
+        if (!activeUser) return;
+        const userId = activeUser.id_pengguna || activeUser.id;
+
+        setState((p) => ({ ...p, permissionsSaving: true }));
+        try {
+            const allPermissions = collectPermissions(state.permissionsNodes || []);
+            const res = await postData(apiEndpointUserPermissionsUpdate, {
+                id_pengguna: userId,
+                permissions: allPermissions
+            });
+            showSuccess(toast, res.data?.message || 'Hak akses khusus berhasil disimpan');
+            // Refresh navigation for this user so UI reflects updated permissions
+            await getNav(userId);
+            setState((p) => ({ ...p, permissionsVisible: false, activeUserForPermissions: null }));
+        } catch (error: any) {
+            showError(toast, error?.response?.data?.message || 'Gagal menyimpan hak akses pengguna');
+        } finally {
+            setState((p) => ({ ...p, permissionsSaving: false }));
+        }
+    };
+
+    const handleResetPermissions = async () => {
+        const activeUser = state.activeUserForPermissions;
+        if (!activeUser) return;
+        const userId = activeUser.id_pengguna || activeUser.id;
+
+        setState((p) => ({ ...p, permissionsSaving: true }));
+        try {
+            const res = await postData(apiEndpointUserPermissionsUpdate, {
+                id_pengguna: userId,
+                reset_to_default: true
+            });
+            showSuccess(toast, res.data?.message || 'Hak akses berhasil di-reset');
+            // Refresh navigation for this user so UI reflects default permissions
+            await getNav(userId);
+            // Re-load permissions to display default role values and close modal
+            const reloadRes = await postData(apiEndpointUserPermissionsGet, { id_pengguna: userId });
+            setState((p) => ({
+                ...p,
+                permissionsNodes: reloadRes.data?.data || [],
+                permissionsVisible: false,
+                activeUserForPermissions: null
+            }));
+        } catch (error: any) {
+            showError(toast, error?.response?.data?.message || 'Gagal mereset hak akses');
+        } finally {
+            setState((p) => ({ ...p, permissionsSaving: false }));
+        }
+    };
+
     useEffect(() => {
         if (session) {
             setState((prev) => ({
@@ -338,9 +429,27 @@ const Page = () => {
         <>
             <Toast ref={toast} position="top-right" />
 
-
-            <Table getNav={getNav} dataRekap={dataRekap} setDataRekap={setDataRekap} state={state} toast={toast} setState={setState} formik={formik} getData={getData} handleSave={handleSave} handleDelete={handleDelete} />
+            <Table
+                getNav={getNav}
+                dataRekap={dataRekap}
+                setDataRekap={setDataRekap}
+                state={state}
+                toast={toast}
+                setState={setState}
+                formik={formik}
+                getData={getData}
+                handleSave={handleSave}
+                handleDelete={handleDelete}
+                handleOpenPermissions={handleOpenPermissions}
+            />
             <Print dataRekap={dataRekap} setDataRekap={setDataRekap} state={state} toast={toast} setState={setState} formik={formik} getData={getData} />
+            <UserPermissionsModal
+                state={state}
+                setState={setState}
+                toast={toast}
+                handleSavePermissions={handleSavePermissions}
+                handleResetPermissions={handleResetPermissions}
+            />
         </>
     );
 };

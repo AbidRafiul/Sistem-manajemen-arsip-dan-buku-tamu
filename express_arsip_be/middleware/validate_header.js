@@ -11,9 +11,7 @@ import {
 } from "../routes/v1/components/tools/general.js";
 import DB from "../core/config/knex.js";
 import { Logging } from "../routes/v1/components/tools/servertool.js";
-import { AsyncLocalStorage } from "async_hooks";
-
-const als = new AsyncLocalStorage();
+import { als, getRequestContext } from "../core/config/context.js";
 
 const isBypassed = (url) => {
   if (!url) return false;
@@ -79,7 +77,7 @@ export const validateTimestamp = async (req, res, next) => {
   }
 };
 
-export const getRequestContext = () => als.getStore();
+export { getRequestContext };
 
 export const contextMiddleware = (req, res, next) => {
   const oStore = {
@@ -88,6 +86,8 @@ export const contextMiddleware = (req, res, next) => {
     url: req.url,
     body: req.body,
     auth: req?.auth || null,
+    id_pengguna: req?.auth?.id_pengguna || null,
+    nama_pengguna: req?.auth?.nama_pengguna || null,
     tz: req.headers["x-tz"] || "Asia/Jakarta",
   };
 
@@ -175,6 +175,14 @@ export const validateSignature = async (req, res, next) => {
       ...oUser,
       tz: req.headers["x-tz"] || "Asia/Jakarta"
     };
+
+    const oStore = als.getStore();
+    if (oStore) {
+      oStore.auth = req.auth;
+      oStore.id_pengguna = oUser.IdPengguna || oUser.id_pengguna || null;
+      oStore.nama_pengguna = oUser.nama_pengguna || null;
+      oStore.tz = req.headers["x-tz"] || "Asia/Jakarta";
+    }
 
     // RBAC: Data Isolation by Cabang (Hierarchical)
     let allowedCabangIds = null;

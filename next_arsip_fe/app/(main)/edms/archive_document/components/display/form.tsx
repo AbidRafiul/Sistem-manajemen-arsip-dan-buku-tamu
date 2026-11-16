@@ -3,7 +3,6 @@
 import { Dialog } from "primereact/dialog";
 import { InputText } from "primereact/inputtext";
 import { Button } from "primereact/button";
-import { Divider } from "primereact/divider";
 import { Dropdown } from "primereact/dropdown";
 import { FormProps, initValue } from "../interfaces";
 
@@ -17,9 +16,9 @@ const Form = ({
     const isFormFieldInvalid = (name: keyof initValue) => !!(formik?.touched[name] && formik?.errors[name]);
 
     const getFormErrorMessage = (name: keyof initValue) => {
-        return isFormFieldInvalid(name)
-            ? <small className="p-error flex align-items-center gap-1 mt-1"><i className="pi pi-exclamation-circle text-xs" />{formik?.errors[name]}</small>
-            : null;
+        return isFormFieldInvalid(name) ? (
+            <small className="p-error text-xs block mt-1">{formik.errors[name] as string}</small>
+        ) : null;
     };
 
     return (
@@ -33,10 +32,10 @@ const Form = ({
             }
             modal
             style={{ width: '44rem', maxWidth: '95vw' }}
-            onHide={() => { setState((p) => ({ ...p, add: false, edit: false })); formik?.resetForm(); }}
+            onHide={() => { setState((p: any) => ({ ...p, add: false, edit: false })); formik?.resetForm(); }}
             pt={{ header: { className: 'border-bottom-1 surface-border pb-3' } }}>
-            <form onSubmit={formik?.handleSubmit} className="flex flex-column gap-2 mt-0 fadein animation-duration-300">
 
+            <form onSubmit={formik?.handleSubmit} className="flex flex-column gap-2 mt-0 fadein animation-duration-300">
                 <div className="flex flex-column md:flex-row gap-3 w-full">
                     <div className="flex flex-column gap-2 w-full">
                         <label htmlFor="kode_klasifikasi" className="text-sm">
@@ -45,10 +44,12 @@ const Form = ({
                         <Dropdown
                             id="kode_klasifikasi"
                             value={formik.values.kode_klasifikasi}
-                            options={state.classifications.map((item: any) => ({
-                                label: `${item.kode_klasifikasi} - ${item.nama_klasifikasi}`,
-                                value: item.kode_klasifikasi
-                            }))}
+                            options={state.classifications
+                                ?.filter((item: any) => item.status === 'active' || item.kode_klasifikasi === formik.values.kode_klasifikasi)
+                                .map((item: any) => ({
+                                    label: `${item.kode_klasifikasi} - ${item.nama_klasifikasi}`,
+                                    value: item.kode_klasifikasi
+                                })) || []}
                             onChange={(e) => {
                                 formik.setFieldValue('kode_klasifikasi', e.value);
                                 formik.setFieldValue('kode_kategori_dokumen', '');
@@ -59,6 +60,7 @@ const Form = ({
                             filter />
                         {getFormErrorMessage('kode_klasifikasi')}
                     </div>
+
                     <div className="flex flex-column gap-2 w-full">
                         <label htmlFor="kode_jenis_dokumen" className="text-sm">
                             Jenis Dokumen <span className="text-red-500">*</span>
@@ -66,10 +68,12 @@ const Form = ({
                         <Dropdown
                             id="kode_jenis_dokumen"
                             value={formik.values.kode_jenis_dokumen}
-                            options={state.documentTypes.map((item: any) => ({
-                                label: `${item.kode_jenis_dokumen} - ${item.nama_jenis_dokumen}`,
-                                value: item.kode_jenis_dokumen
-                            }))}
+                            options={state.documentTypes
+                                ?.filter((item: any) => item.status === 'active' || item.kode_jenis_dokumen === formik.values.kode_jenis_dokumen)
+                                .map((item: any) => ({
+                                    label: `${item.kode_jenis_dokumen} - ${item.nama_jenis_dokumen}`,
+                                    value: item.kode_jenis_dokumen
+                                })) || []}
                             onChange={(e) => formik.setFieldValue('kode_jenis_dokumen', e.value)}
                             placeholder="Pilih Jenis Dokumen"
                             className={`w-full ${isFormFieldInvalid('kode_jenis_dokumen') ? 'p-invalid' : ''}`}
@@ -87,11 +91,11 @@ const Form = ({
                             id="kode_kategori_dokumen"
                             value={formik.values.kode_kategori_dokumen}
                             options={state.categories
-                                .filter((item: any) => item.kode_klasifikasi === formik.values.kode_klasifikasi)
+                                ?.filter((item: any) => (item.status === 'active' || item.kode_kategori_dokumen === formik.values.kode_kategori_dokumen) && item.kode_klasifikasi === formik.values.kode_klasifikasi)
                                 .map((item: any) => ({
                                     label: `${item.kode_kategori_dokumen} - ${item.nama_kategori_dokumen}`,
                                     value: item.kode_kategori_dokumen
-                                }))}
+                                })) || []}
                             onChange={(e) => {
                                 formik.setFieldValue('kode_kategori_dokumen', e.value);
                                 const matched = state.retentions?.find((item: any) => item.kode_kategori_dokumen === e.value);
@@ -119,6 +123,7 @@ const Form = ({
                             </div>
                         )}
                     </div>
+
                     <div className="flex flex-column gap-2 w-full">
                         <label htmlFor="kode_tingkat_kerahasiaan" className="text-sm">
                             Tingkat Kerahasiaan <span className="text-red-500">*</span>
@@ -126,10 +131,10 @@ const Form = ({
                         <Dropdown
                             id="kode_tingkat_kerahasiaan"
                             value={formik.values.kode_tingkat_kerahasiaan}
-                            options={state.confidentialities.map((item: any) => ({
+                            options={state.confidentialities?.map((item: any) => ({
                                 label: item.nama_tingkat_kerahasiaan,
                                 value: item.kode_tingkat_kerahasiaan
-                            }))}
+                            })) || []}
                             onChange={(e) => formik.setFieldValue('kode_tingkat_kerahasiaan', e.value)}
                             placeholder="Pilih Kerahasiaan"
                             className={`w-full ${isFormFieldInvalid('kode_tingkat_kerahasiaan') ? 'p-invalid' : ''}`} />
@@ -199,8 +204,6 @@ const Form = ({
                     {getFormErrorMessage('lokasi_fisik')}
                 </div>
 
-
-
                 {!state.edit && (
                     <div className="flex flex-column gap-2 w-full">
                         <label htmlFor="file" className="text-sm">
@@ -240,4 +243,4 @@ const Form = ({
     );
 }
 
-export default Form
+export default Form;

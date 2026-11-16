@@ -20,7 +20,7 @@ import express from "express";
 import APIV1 from "./routes/v1/index.js";
 
 import { formatDateSystem } from "./routes/v1/components/tools/general.js";
-import { validateTimestamp } from "./middleware/validate_header.js";
+import { validateTimestamp, contextMiddleware } from "./middleware/validate_header.js";
 import { useragentMiddleware } from "./middleware/allow_user_agent.js";
 import secureHeader from "./middleware/secure_header.js";
 import Logger from "./middleware/logger.js";
@@ -53,6 +53,10 @@ app.use(
       "x-endpoint",
       "x-level",
       "x-access-token",
+      "x-tz",
+      "X-Tz",
+      "x-filter-cabang",
+      "x-exact-cabang",
     ],
     methods: ["GET", "POST", "PUT", "DELETE"],
     optionSuccessStatus: 200,
@@ -62,6 +66,7 @@ app.use(
 app.use(Logger);
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ limit: "10mb", extended: true }));
+app.use(contextMiddleware);
 
 //  2. MATIKAN SEMENTARA VALIDATOR TIMESTAMP GLOBAL AGAR TIDAK REPOT DI POSTMAN/FRONTEND
 app.use(

@@ -17,6 +17,7 @@ import { Tag } from "primereact/tag";
 import { Calendar } from "primereact/calendar";
 import { OverlayPanel } from "primereact/overlaypanel";
 import { useEffect, useState, useRef, useMemo } from "react";
+import { usePermissions } from "@/layout/context/permissionContext";
 import {
     apiEndpointGet,
 } from "../endpoints";
@@ -248,6 +249,7 @@ const formatDate = (date?: string | null) => {
 };
 
 const Table = ({ state, setState, getData, toast, fetchLetterTypes, fetchDetail, handleProcessApproval }: TableProps) => {
+    const { canApprove } = usePermissions();
     const [letterTypeOptions, setLetterTypeOptions] = useState<LetterTypeOption[]>([]);
     const filterOverlayRef = useRef<any>(null);
 
@@ -452,7 +454,7 @@ const Table = ({ state, setState, getData, toast, fetchLetterTypes, fetchDetail,
                 tooltip="Lihat Detail"
                 tooltipOptions={{ position: "top" }}
                 onClick={() => openDetail(rowData)} />
-            {rowData.status === "menunggu_approval" && (
+            {canApprove && rowData.status === "menunggu_approval" && (
                 <Button icon="pi pi-check-square"
                     rounded
                     text
@@ -575,18 +577,22 @@ const Table = ({ state, setState, getData, toast, fetchLetterTypes, fetchDetail,
 
                 <div className="flex justify-content-between mb-4">
                     <div className="flex flex-row align-items-center gap-2">
-                        <Button label={`Proses Terpilih${state.selectedLetters.length ? ` (${state.selectedLetters.length})` : ""}`}
-                        icon="pi pi-check-square"
-                       
-                        outlined
-                        disabled={state.selectedLetters.length === 0}
-                        onClick={() => openProcessDialog("bulk")} />
-                    <Divider layout="vertical" className="hidden md:inline m-0" />
-                    <Button label="Refresh"
-                        icon="pi pi-refresh"
-                        outlined
-                        loading={state.load}
-                        onClick={refreshData} />
+                        {canApprove && (
+                            <>
+                                <Button label={`Proses Terpilih${state.selectedLetters.length ? ` (${state.selectedLetters.length})` : ""}`}
+                                icon="pi pi-check-square"
+                               
+                                outlined
+                                disabled={state.selectedLetters.length === 0}
+                                onClick={() => openProcessDialog("bulk")} />
+                                <Divider layout="vertical" className="hidden md:inline m-0" />
+                            </>
+                        )}
+                        <Button label="Refresh"
+                            icon="pi pi-refresh"
+                            outlined
+                            loading={state.load}
+                            onClick={refreshData} />
                     </div>
                 </div>
 
@@ -732,18 +738,22 @@ const Table = ({ state, setState, getData, toast, fetchLetterTypes, fetchDetail,
                                 setProcessingTarget(null);
                             }}
                             className="text-sm" />
-                        <Button label="Tolak Surat"
-                            icon="pi pi-times"
-                            severity="danger"
-                            loading={submitLoad}
-                            onClick={() => handleProcess("reject")}
-                            className="text-sm" />
-                        <Button label="Setujui Surat"
-                            icon="pi pi-check"
-                           
-                            loading={submitLoad}
-                            onClick={() => handleProcess("approve")}
-                            className="text-sm" />
+                        {canApprove && (
+                            <>
+                                <Button label="Tolak Surat"
+                                    icon="pi pi-times"
+                                    severity="danger"
+                                    loading={submitLoad}
+                                    onClick={() => handleProcess("reject")}
+                                    className="text-sm" />
+                                <Button label="Setujui Surat"
+                                    icon="pi pi-check"
+                                   
+                                    loading={submitLoad}
+                                    onClick={() => handleProcess("approve")}
+                                    className="text-sm" />
+                            </>
+                        )}
                     </div>
                 </div>
             </Dialog>

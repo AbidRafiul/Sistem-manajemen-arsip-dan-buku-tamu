@@ -17,7 +17,7 @@ import ExcelBulkAction from '@/app/components/excel_components/ExcelBulkAction';
 import Form from './form';
 import ManageRoleForm from './manage_role_form';
 
-const Table = ({ state, setState, formik, getData, toast, setDataRekap, setNavBar, navBar, getNav, handleSave, handleDelete }: TableProps) => {
+const Table = ({ state, setState, formik, getData, toast, setDataRekap, setNavBar, navBar, getNav, handleSave, handleDelete, handleOpenPermissions }: TableProps) => {
     const permissions = usePermissions();
     const { layoutState } = useContext(LayoutContext);
     const [includeSubBranches, setIncludeSubBranches] = useState(false);
@@ -85,15 +85,15 @@ const Table = ({ state, setState, formik, getData, toast, setDataRekap, setNavBa
 
         const roleStr = String(rowData.role || '');
         const roles = roleStr.split(',').map(r => r.trim()).filter(Boolean);
-        
+
         return (
             <div className="flex gap-1 flex-wrap justify-content-center">
                 {roles.map((r, idx) => (
-                    <Tag 
-                        key={idx} 
-                        value={r} 
-                        severity={(roleColors[r.toLowerCase()] as any) || 'info'} 
-                        className="text-xs font-semibold px-2 py-1" 
+                    <Tag
+                        key={idx}
+                        value={r}
+                        severity={(roleColors[r.toLowerCase()] as any) || 'info'}
+                        className="text-xs font-semibold px-2 py-1"
                     />
                 ))}
             </div>
@@ -130,6 +130,16 @@ const Table = ({ state, setState, formik, getData, toast, setDataRekap, setNavBa
                         setState((p) => ({ ...p, add: false, delete: false, edit: false, manageRole: true }));
                     }}
                     tooltip="Atur Peran" />
+            )}
+            {permissions.canUpdate && (
+                <Button icon="pi pi-shield"
+                    outlined
+                    severity="help"
+                    className="p-button-sm"
+                    onClick={() => {
+                        handleOpenPermissions?.(rowData);
+                    }}
+                    tooltip="Atur Hak Akses Khusus" />
             )}
             {permissions.canDelete && (
                 <Button icon="pi pi-trash" outlined severity="danger" className="p-button-sm" onClick={() => setState((p) => ({ ...p, delete: true, selectedUsers: [rowData] }))} tooltip="Delete" />
@@ -354,7 +364,7 @@ const Table = ({ state, setState, formik, getData, toast, setDataRekap, setNavBa
             </div>
 
             <Form getData={getData} toast={toast} state={state} setState={setState} formik={formik} handleSave={handleSave} handleDelete={handleDelete} />
-            <ManageRoleForm state={state} setState={setState} formik={formik} handleSave={handleSave} handleDelete={handleDelete} />
+            <ManageRoleForm state={state} setState={setState} formik={formik} handleSave={handleSave} handleDelete={handleDelete} handleOpenPermissions={handleOpenPermissions} />
         </>
     );
 };

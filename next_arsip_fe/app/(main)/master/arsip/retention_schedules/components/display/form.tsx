@@ -50,7 +50,7 @@ const Form = ({ state, setState, formik, handleDelete }: any) => {
                 onHide={hideDialog}
                 pt={{ header: { className: 'border-bottom-1 surface-border pb-3' } }}>
                 <form onSubmit={formik.handleSubmit} className="flex flex-column gap-2 mt-0 fadein animation-duration-300">
-                    
+
                     <div className="flex flex-column gap-2 w-full">
                         <label htmlFor="kode_retensi" className="text-sm">
                             Kode Retensi <span className="text-red-500">*</span>
@@ -138,8 +138,21 @@ const Form = ({ state, setState, formik, handleDelete }: any) => {
                             placeholder="Keterangan mengenai jadwal retensi..." />
                     </div>
 
+                    <div className="flex flex-column gap-2 w-full">
+                        <label htmlFor="status" className="text-sm">
+                            Status
+                        </label>
+                        <Dropdown
+                            id="status"
+                            value={formik.values.status}
+                            options={[{ label: 'Aktif', value: 'active' }, { label: 'Nonaktif', value: 'nonactive' }]}
+                            onChange={(e) => formik.setFieldValue('status', e.value)}
+                            className={`w-full ${isFormFieldInvalid('status') ? 'p-invalid' : ''}`}
+                        />
+                        {getFormErrorMessage('status')}
+                    </div>
+
                     <div className="flex justify-content-end gap-2 w-full">
-                        <Button type="button" label="Batal" icon="pi pi-times" onClick={hideDialog} className="w-full p-button-secondary p-button-outlined" />
                         <Button type="submit" label={state?.edit ? 'Perbarui' : 'Simpan'} className="w-full p-button-primary" loading={state?.load} disabled={state?.load} />
                     </div>
                 </form>
@@ -149,9 +162,9 @@ const Form = ({ state, setState, formik, handleDelete }: any) => {
                 <div className="flex flex-column align-items-center text-center gap-4 py-4">
                     <i className="pi pi-exclamation-triangle text-red-500 text-6xl" />
                     <div className="flex flex-column gap-2">
-                        <span className="font-bold text-xl text-900">Peringatan!</span>
+                        <span className="font-bold text-xl text-900">Hapus Data Ini!</span>
                         <span className="text-600 line-height-3">
-                            Apakah Anda yakin ingin menghapus <b>{state.selectedData?.length}</b> data jadwal retensi yang dipilih? Data yang telah dihapus tidak dapat dikembalikan.
+                            Data yang telah dihapus tidak dapat dikembalikan.
                         </span>
                     </div>
                 </div>

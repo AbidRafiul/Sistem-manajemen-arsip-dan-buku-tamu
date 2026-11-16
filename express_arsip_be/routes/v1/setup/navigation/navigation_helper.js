@@ -1,3 +1,5 @@
+import { getUserEffectivePermissions } from "../../components/tools/permission_helper.js";
+
 const MENU_CATALOG = {
   dashboard: {
     label: "Dashboard",
@@ -286,15 +288,54 @@ const getUser = async (DB, uniqueId) => {
 };
 const getRbacMenu = async (DB, user) => {
   if (!user?.id_pengguna && !user?.nama_pengguna && !user?.peran) return [];
-  let rows = [];
-  if (user?.id_pengguna) {
-    rows = (await querySafely(() => DB("mst_menu as menu").distinct("menu.id_menu as MenuId", "menu.id_menu_induk as ParentMenuId", "menu.nama_menu as MenuName", "menu.jalur_menu as MenuPath", "menu.ikon_menu as MenuIcon", "menu.urutan as SortOrder").join("mst_peran_menu as peran_menu", "peran_menu.id_menu", "menu.id_menu").join("mst_peran as peran", "peran.id_peran", "peran_menu.id_peran").join("mst_pengguna_peran as pengguna_peran", "pengguna_peran.id_peran", "peran.id_peran").where("pengguna_peran.id_pengguna", user.id_pengguna).where("menu.status_aktif", 1).where("peran_menu.hak_lihat", 1).where("peran.status", "active").where("pengguna_peran.status", "active").orderBy("menu.urutan", "asc"))) || [];
+
+  const allMenus = (await querySafely(() =>
+    DB("mst_menu").where("status_aktif", 1).orderBy("urutan", "asc")
+  )) || [];
+
+  if (!allMenus.length) return [];
+
+  const userIdentifier = user.id_pengguna || user.nama_pengguna;
+  const effective = await getUserEffectivePermissions(userIdentifier, DB);
+
+  // Filter leaf menus where effective hak_lihat is true (or all if superadmin)
+  const visibleMenuIds = new Set();
+  for (const m of allMenus) {
+    if (effective.isSuperadmin) {
+      visibleMenuIds.add(m.id_menu);
+    } else if (m.jalur_menu && m.jalur_menu.trim() !== "") {
+      if (effective.menuMap[m.id_menu]?.hak_lihat) {
+        visibleMenuIds.add(m.id_menu);
+      }
+    }
   }
-  if (rows.length < 1 && user?.peran) {
-    rows = (await querySafely(() => DB("mst_menu as menu").distinct("menu.id_menu as MenuId", "menu.id_menu_induk as ParentMenuId", "menu.nama_menu as MenuName", "menu.jalur_menu as MenuPath", "menu.ikon_menu as MenuIcon", "menu.urutan as SortOrder").join("mst_peran_menu as peran_menu", "peran_menu.id_menu", "menu.id_menu").join("mst_peran as peran", "peran.id_peran", "peran_menu.id_peran").where(builder => {
-      builder.whereIn("peran.kode_peran", peranAliases(user.peran)).orWhereIn("peran.nama_peran", peranAliases(user.peran));
-    }).where("menu.status_aktif", 1).where("peran_menu.hak_lihat", 1).where("peran.status", "active").orderBy("menu.urutan", "asc"))) || [];
+
+  // Also include ancestor parent folders of visible leaf menus
+  const menuById = new Map(allMenus.map((m) => [m.id_menu, m]));
+  const addAncestors = (menuId) => {
+    const item = menuById.get(menuId);
+    if (item && item.id_menu_induk) {
+      visibleMenuIds.add(item.id_menu_induk);
+      addAncestors(item.id_menu_induk);
+    }
+  };
+
+  const leafIds = Array.from(visibleMenuIds);
+  for (const id of leafIds) {
+    addAncestors(id);
   }
+
+  const rows = allMenus
+    .filter((m) => visibleMenuIds.has(m.id_menu))
+    .map((m) => ({
+      MenuId: m.id_menu,
+      ParentMenuId: m.id_menu_induk,
+      MenuName: m.nama_menu,
+      MenuPath: m.jalur_menu,
+      MenuIcon: m.ikon_menu,
+      SortOrder: m.urutan,
+    }));
+
   return rows.length ? buildTree(rows) : [];
 };
 const getNavigationMenu = async (DB, uniqueId) => {

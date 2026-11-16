@@ -8,19 +8,15 @@ import { InputText } from "primereact/inputtext";
 import { Tag } from "primereact/tag";
 import { Dialog } from "primereact/dialog";
 import { Divider } from "primereact/divider";
-import { Card } from "primereact/card";
 import { Avatar } from "primereact/avatar";
 import { Dropdown } from "primereact/dropdown";
 import { Calendar } from "primereact/calendar";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Html5Qrcode } from "html5-qrcode";
-import { DocumentData, LoanData, TableProps } from "../interfaces";
+import { DocumentData, TableProps } from "../interfaces";
 import { formatDateCalendar } from "@/lib/tools/dateTools";
 import { OverlayPanel } from "primereact/overlaypanel";
-import postData from "@/lib/axios/postData";
-import { showError, showSuccess } from "@/lib/tools/generalTools";
-import { apiEndpointDocumentUpdate } from "../endpoints";
 import Form from "./form";
 import { usePermissions } from '@/layout/context/permissionContext';
 
@@ -64,7 +60,6 @@ const Table = ({
     const [cameraActive, setCameraActive] = useState(false);
     const [cameraErr, setCameraErr] = useState<string | null>(null);
     const html5QrRef = useRef<Html5Qrcode | null>(null);
-    const filterPanelRef = useRef<OverlayPanel>(null);
 
     const filteredData = useMemo(() => {
         return (state.data || []).filter((item) => {
@@ -272,7 +267,6 @@ const Table = ({
 
     const renderHeader = () => (
         <div className="flex flex-column md:flex-row align-items-stretch md:align-items-center justify-content-between gap-3">
-            {/* Left: Date Range Filter (Tanggal s.d Tanggal) */}
             <div className="flex align-items-center gap-2 flex-wrap">
                 <div className="p-inputgroup flex-1 sm:w-14rem">
                     <Calendar
@@ -299,7 +293,6 @@ const Table = ({
                 </div>
             </div>
 
-            {/* Right: Filter Button, Search Bar, Reset Button */}
             <div className="flex align-items-center gap-2 flex-wrap">
                 <Button type="button"
                     icon="pi pi-filter"
@@ -347,25 +340,26 @@ const Table = ({
         </div>
     );
 
+    // Template Footer Dialog Hapus
     const deleteFooterTemplate = (
-        <div className="flex mt-4 pt-3 border-top-1 surface-border">
+        <div className="flex justify-content-center gap-2 w-full">
             <Button label="Batal"
                 icon="pi pi-times"
                 severity="secondary"
                 outlined
                 onClick={() => setState((p) => ({ ...p, delete: false }))}
                 disabled={state.load} />
-            <Button label="Hapus"
+            <Button label="Ya, Hapus"
                 icon="pi pi-trash"
                 severity="danger"
                 onClick={deleteDocuments}
-                loading={state.load} />
+                loading={state.load}
+                disabled={state.load} />
         </div>
     );
 
     return <>
         <div className="card shadow-2 border-1 surface-border border-round-xl p-4 bg-white">
-            {/* Page Header */}
             <div className="flex flex-column gap-2 mb-4 px-1">
                 <h3 className="text-2xl font-bold m-0 text-900 flex align-items-center gap-2">
                     <i className="pi pi-folder-open text-primary"></i>
@@ -383,7 +377,6 @@ const Table = ({
                             label="Tambah Dokumen"
                             icon="pi pi-plus"
                             outlined
-
                             onClick={() => {
                                 const name = (state.session?.user as any)?.name || (state.session?.user as any)?.nama_pengguna || '';
                                 formik.resetForm({
@@ -559,7 +552,7 @@ const Table = ({
                             value={state.filterConfidentiality}
                             options={[
                                 { label: 'Semua Kerahasiaan', value: '' },
-                                ...state.confidentialities.map((item: any) => ({
+                                ...(state.confidentialities || []).map((item: any) => ({
                                     label: `${item.kode_tingkat_kerahasiaan} - ${item.nama_tingkat_kerahasiaan}`,
                                     value: item.kode_tingkat_kerahasiaan
                                 }))
@@ -613,19 +606,36 @@ const Table = ({
             handleGenerateAutoNumber={handleGenerateAutoNumber}
             toast={toast} />
 
-        {/* Modal Hapus Dokumen */}
+        {/* Modal Konfirmasi Hapus Dokumen */}
         <Dialog
             visible={state.delete}
-            header="Konfirmasi Hapus Dokumen"
+            header={
+                <div className="flex align-items-center gap-2">
+                    <i className="pi pi-trash text-primary" />
+                    <span className="font-bold text-900">Konfirmasi Hapus</span>
+                </div>
+            }
             modal
-            footer={deleteFooterTemplate}
+            style={{ width: '25rem' }}
             onHide={() => setState((p) => ({ ...p, delete: false }))}
-            style={{ width: '30rem' }}>
-            <div className="flex align-items-center gap-3">
-                <i className="pi pi-exclamation-triangle text-red-500 text-3xl" />
-                <span>
-                    Apakah Anda yakin ingin menghapus <strong className="text-900">{state.selectedDocuments.length}</strong> dokumen yang dipilih? Data yang telah dihapus tidak dapat dikembalikan.
-                </span>
+            footer={deleteFooterTemplate}
+        >
+            <div className="flex flex-column align-items-center text-center gap-4 py-4">
+                <i className="pi pi-exclamation-triangle text-red-500 text-6xl" />
+                <div>
+                    <h3 className="font-bold mb-2">
+                        {state.selectedDocuments && state.selectedDocuments.length > 1
+                            ? `Hapus ${state.selectedDocuments.length} dokumen?`
+                            : 'Hapus data ini?'}
+                    </h3>
+                    <p className="text-color-secondary">
+                        {state.selectedDocuments && state.selectedDocuments.length > 1 && (
+                            `Anda akan menghapus ${state.selectedDocuments.length} dokumen yang dipilih.`
+                        )}
+                        {state.selectedDocuments && state.selectedDocuments.length > 1 && <br />}
+                        Data yang telah dihapus tidak dapat dikembalikan.
+                    </p>
+                </div>
             </div>
         </Dialog>
 
@@ -784,7 +794,6 @@ const Table = ({
             }}
             pt={{ header: { className: 'border-bottom-1 surface-border pb-3' } }}>
             <div className="flex flex-column gap-4 pt-3">
-                {/* Information Banner */}
                 <div className="bg-blue-50 border-1 border-blue-200 border-round-xl p-3 text-xs text-blue-900 flex flex-column gap-1">
                     <div className="font-bold flex align-items-center gap-2">
                         <i className="pi pi-info-circle text-blue-600" />
@@ -796,7 +805,6 @@ const Table = ({
                     </ul>
                 </div>
 
-                {/* Mode Selector Buttons */}
                 <div className="flex justify-content-center gap-2">
                     <Button label="Scanner USB / Ketik Manual"
                         icon="pi pi-keyboard"
@@ -816,7 +824,6 @@ const Table = ({
                         onClick={() => setScanMode('camera')} />
                 </div>
 
-                {/* Camera Mode */}
                 {scanMode === 'camera' && (
                     <div className="flex flex-column align-items-center gap-3 p-3 bg-gray-50 border-round-xl border-1 surface-border">
                         <div id="qr-camera-reader" className="w-full border-round-lg overflow-hidden bg-black" style={{ minHeight: '260px', maxWidth: '400px' }} />
@@ -828,7 +835,6 @@ const Table = ({
                         {!cameraActive ? (
                             <Button label="Buka Kamera Live"
                                 icon="pi pi-video"
-
                                 className="p-button-sm font-bold"
                                 onClick={startCameraScanner} />
                         ) : (
@@ -842,7 +848,6 @@ const Table = ({
                     </div>
                 )}
 
-                {/* Manual / USB Scanner Mode */}
                 {scanMode === 'manual' && (
                     <div className="flex flex-column gap-2 text-sm">
                         <label htmlFor="qr_input" className="font-semibold text-sm text-700">
@@ -947,7 +952,6 @@ const Table = ({
 
                         <Divider className="my-2" />
 
-                        {/* Update Physical Location Panel */}
                         <div className="flex flex-column gap-2">
                             <span className="font-bold text-900 text-sm flex align-items-center gap-2">
                                 <i className="pi pi-map-marker text-primary" />
@@ -967,7 +971,6 @@ const Table = ({
                                     }} />
                                 <Button icon="pi pi-save"
                                     label="Simpan Lokasi"
-
                                     loading={state.updatingLocation}
                                     onClick={() => {
                                         const el = document.getElementById('lokasi_fisik_update') as HTMLInputElement;
@@ -984,4 +987,4 @@ const Table = ({
     </>
 }
 
-export default Table
+export default Table;

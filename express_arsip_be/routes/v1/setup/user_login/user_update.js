@@ -153,6 +153,9 @@ router.post("/", async (req, res) => {
 
     // TRANSAKSI UPDATE
     await DB.transaction(async (trx) => {
+      // 0. Clear any custom permission overrides for this user to avoid stale permissions
+      await trx('mst_pengguna_menu').where('id_pengguna', nUserId).del();
+
       // 1. Update mst_pengguna
       await trx("mst_pengguna").where("id_pengguna", nUserId).update(oDataUser);
 
