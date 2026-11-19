@@ -92,9 +92,11 @@ export const getUserEffectivePermissions = async (userIdentifier, DBInstance = D
     .where("mr.status", "active")
     .orderBy("mur.peran_utama", "desc");
 
-  const isSuperadmin = userRoles.some(
-    (r) => r.kode_peran === "SUPERADMIN" || r.kode_peran === "SA" || r.nama_peran === "Superadmin"
-  );
+  const isSuperadmin = userRoles.some((r) => {
+    const code = String(r.kode_peran || "").toUpperCase();
+    const name = String(r.nama_peran || "").toUpperCase();
+    return code === "SUPERADMIN" || code === "SA" || name === "SUPERADMIN";
+  });
 
   if (isSuperadmin) {
     const menuMap = {};

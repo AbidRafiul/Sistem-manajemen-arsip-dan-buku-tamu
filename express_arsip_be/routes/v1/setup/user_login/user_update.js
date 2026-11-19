@@ -144,6 +144,10 @@ router.post("/", async (req, res) => {
       updated_at: formatDateSystem(),
     };
 
+    if (oDataUser.status === "active") {
+      oDataUser.gagal_masuk = 0;
+    }
+
     if (oPayload.kata_sandi) {
       const cKataSandi =
         process.env.USER_KEY + oPayload.nama_pengguna + oPayload.kata_sandi;

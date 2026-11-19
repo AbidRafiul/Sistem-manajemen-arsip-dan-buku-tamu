@@ -19,34 +19,96 @@ const PermissionsModal = ({ state, setState, toast, handleSavePermissions }: Per
     };
 
     const onCheckboxChange = (node: any, field: string, checked: boolean) => {
-        // Deep copy the array to ensure React detects the state change properly
+        // Deep clone tree nodes to guarantee React re-renders properly
         let newNodes = JSON.parse(JSON.stringify(state.permissionsNodes || []));
-        
-        const updateNode = (n: any) => {
-            if (n.key === node.key) {
-                n.data[field] = checked;
-                return true;
+
+        // 1. TOP-DOWN: Terapkan perubahan ke node ini dan seluruh anak/keturunannya
+        const cascadeDown = (n: any, val: boolean) => {
+            n.data[field] = val;
+
+            // Aturan konsistensi izin:
+            // a. Jika aksi operasional (buat/ubah/hapus/setuju) dinyalakan, hak_lihat wajib otomatis menyala
+            if (val && field !== 'hak_lihat') {
+                n.data.hak_lihat = true;
             }
-            if (n.children) {
+            // b. Jika hak_lihat dimatikan, semua aksi operasional di node ini wajib ikut mati
+            if (!val && field === 'hak_lihat') {
+                n.data.hak_buat = false;
+                n.data.hak_ubah = false;
+                n.data.hak_hapus = false;
+                n.data.hak_setuju = false;
+            }
+
+            if (n.children && n.children.length > 0) {
                 for (let child of n.children) {
-                    if (updateNode(child)) return true;
+                    cascadeDown(child, val);
+                }
+            }
+        };
+
+        // Cari target node dan jalankan cascadeDown
+        const findAndCascade = (nodesList: any[]): boolean => {
+            for (let n of nodesList) {
+                if (n.key === node.key) {
+                    cascadeDown(n, checked);
+                    return true;
+                }
+                if (n.children && n.children.length > 0) {
+                    if (findAndCascade(n.children)) return true;
                 }
             }
             return false;
         };
-        
-        for (let n of newNodes) {
-            if (updateNode(n)) break;
+
+        findAndCascade(newNodes);
+
+        // 2. BOTTOM-UP: Sinkronkan status parent berdasarkan status anak-anaknya
+        const syncAncestors = (n: any) => {
+            if (!n.children || n.children.length === 0) {
+                return;
+            }
+
+            // Jalankan rekursif untuk anak-anak terlebih dahulu (bottom-up traversal)
+            for (let child of n.children) {
+                syncAncestors(child);
+            }
+
+            // Hitung status anak-anak
+            const hasAnyChildViewable = n.children.some((c: any) => Boolean(c.data.hak_lihat));
+            const hasAnyChildAction = n.children.some((c: any) => Boolean(c.data[field]));
+
+            if (field === 'hak_lihat') {
+                // Parent folder otomatis aktif jika minimal ada 1 anak yang aktif
+                n.data.hak_lihat = hasAnyChildViewable;
+
+                // Jika seluruh anak sudah mati, matikan seluruh izin di parent ini
+                if (!hasAnyChildViewable) {
+                    n.data.hak_buat = false;
+                    n.data.hak_ubah = false;
+                    n.data.hak_hapus = false;
+                    n.data.hak_setuju = false;
+                }
+            } else {
+                // Untuk hak operasional (buat, ubah, hapus, setuju):
+                n.data[field] = hasAnyChildAction;
+                if (hasAnyChildAction) {
+                    n.data.hak_lihat = true;
+                }
+            }
+        };
+
+        for (let rootNode of newNodes) {
+            syncAncestors(rootNode);
         }
-        
+
         setState((prev: any) => ({ ...prev, permissionsNodes: newNodes }));
     };
 
     const checkboxTemplate = (rowData: any, field: string) => {
         return (
             <div className="flex justify-content-center">
-                <Checkbox 
-                    checked={rowData.data[field]} 
+                <Checkbox
+                    checked={Boolean(rowData.data[field])}
                     onChange={(e) => onCheckboxChange(rowData, field, e.checked || false)} />
             </div>
         );
@@ -60,11 +122,11 @@ const PermissionsModal = ({ state, setState, toast, handleSavePermissions }: Per
     );
 
     return (
-        <Dialog 
-            header={`Konfigurasi Hak Akses: ${state.activeRoleForPermissions?.nama_peran || ''}`} 
-            visible={state.permissionsVisible} 
-            style={{ width: '80vw' }} 
-            footer={footer} 
+        <Dialog
+            header={`Konfigurasi Hak Akses: ${state.activeRoleForPermissions?.nama_peran || ''}`}
+            visible={state.permissionsVisible}
+            style={{ width: '80vw' }}
+            footer={footer}
             onHide={handleHide}
             maximizable>
             <TreeTable value={state.permissionsNodes || []} loading={state.permissionsLoading} emptyMessage="Tidak ada data menu" className="p-treetable-sm">

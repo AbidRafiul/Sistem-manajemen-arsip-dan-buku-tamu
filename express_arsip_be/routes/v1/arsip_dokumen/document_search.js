@@ -86,23 +86,37 @@ const searchDocuments = async (req, res) => {
       const metaQuery = buildBaseQuery().where((b) => {
         b.where("d.nama_dokumen", "like", `%${cleanQuery}%`)
           .orWhere("d.nomor_dokumen", "like", `%${cleanQuery}%`)
-          .orWhere("d.nama_pic", "like", `%${cleanQuery}%`)
           .orWhere("d.lokasi_fisik", "like", `%${cleanQuery}%`)
           .orWhere("dt.nama_jenis_dokumen", "like", `%${cleanQuery}%`)
           .orWhere("dc.nama_kategori_dokumen", "like", `%${cleanQuery}%`)
           .orWhere("ac.nama_klasifikasi", "like", `%${cleanQuery}%`);
+
+        // Untuk PIC, cegah false-positive di tengah kata (seperti 'adm' di dalam 'Superadmin')
+        if (cleanQuery.length >= 4) {
+          b.orWhere("d.nama_pic", "like", `%${cleanQuery}%`);
+        } else {
+          b.orWhere("d.nama_pic", "like", `${cleanQuery}%`)
+           .orWhere("d.nama_pic", "like", `% ${cleanQuery}%`);
+        }
       });
 
       const metaDocs = await metaQuery;
       metaDocs.forEach((doc) => {
+        let matchedField = "Metadata Dokumen";
+        if (doc.nomor_dokumen && doc.nomor_dokumen.toLowerCase().includes(cleanQuery.toLowerCase())) {
+          matchedField = "Nomor Dokumen";
+        } else if (doc.nama_dokumen && doc.nama_dokumen.toLowerCase().includes(cleanQuery.toLowerCase())) {
+          matchedField = "Nama Dokumen";
+        } else if (doc.nama_kategori_dokumen && doc.nama_kategori_dokumen.toLowerCase().includes(cleanQuery.toLowerCase())) {
+          matchedField = "Kategori Dokumen";
+        } else if (doc.nama_pic && doc.nama_pic.toLowerCase().includes(cleanQuery.toLowerCase())) {
+          matchedField = "Nama PIC";
+        }
+
         results.push({
           ...doc,
           source: "metadata",
-          matched_field: doc.nama_dokumen.toLowerCase().includes(cleanQuery.toLowerCase())
-            ? "Nama Dokumen"
-            : doc.nomor_dokumen.toLowerCase().includes(cleanQuery.toLowerCase())
-            ? "Nomor Dokumen"
-            : "Metadata Dokumen",
+          matched_field: matchedField,
           snippet: `Kategori: ${doc.nama_kategori_dokumen || "-"} | PIC: ${doc.nama_pic || "-"}`,
         });
       });
@@ -168,6 +182,13 @@ const searchDocuments = async (req, res) => {
         }
       }
     }
+
+    // Urutkan hasil pencarian: Dokumen terbaru (created_at DESC) selalu di posisi paling atas
+    results.sort((a, b) => {
+      const dateA = new Date(a.created_at || a.tanggal || 0).getTime();
+      const dateB = new Date(b.created_at || b.tanggal || 0).getTime();
+      return dateB - dateA;
+    });
 
     return res.status(200).json({
       status: "success",
