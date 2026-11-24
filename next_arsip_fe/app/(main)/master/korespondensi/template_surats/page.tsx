@@ -50,6 +50,7 @@ const Page = () => {
     letterTypes: [],
     previewVisible: false,
     previewContent: '',
+    previewRow: null,
     activeStep: 0,
     submittedData: null,
   });

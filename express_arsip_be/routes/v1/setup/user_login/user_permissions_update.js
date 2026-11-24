@@ -29,34 +29,18 @@ router.post("/", async (req, res) => {
     }
 
     await DB.transaction(async (trx) => {
-      // 1. Clear existing overrides for this user.
-      // If reset_to_default is true or no permission payload is provided, we delete all
-      // custom permission rows and stop (or continue to insert new ones if supplied).
+      // 1. Hapus konfigurasi permissions khusus sebelumnya untuk user ini
       if (reset_to_default || !Array.isArray(permissions) || permissions.length === 0) {
-        await trx('mst_pengguna_menu').where('id_pengguna', id_pengguna).del();
+        await trx("mst_pengguna_menu").where("id_pengguna", id_pengguna).del();
         if (reset_to_default) {
-          return; // nothing more to do, user now uses role defaults
+          return; // Selesai, hak akses pengguna kembali ke default peran
         }
       } else {
-        // Delete any existing overrides for the menus that will be (re)inserted.
-        const menuIds = permissions?.filter(p => p.id_menu).map(p => Number(p.id_menu)) || [];
+        // Hapus override sebelumnya untuk menu-menu yang diperbarui
+        const menuIds = permissions.filter((p) => p.id_menu).map((p) => Number(p.id_menu));
         if (menuIds.length > 0) {
-          await trx('mst_pengguna_menu').where('id_pengguna', id_pengguna).whereIn('id_menu', menuIds).del();
+          await trx("mst_pengguna_menu").where("id_pengguna", id_pengguna).whereIn("id_menu", menuIds).del();
         }
-      }
-
-      // 1. Hapus konfigurasi permissions khusus sebelumnya untuk user ini
-      // Delete only existing overrides for menus that are being updated
-      const menuIds = permissions?.filter(p => p.id_menu).map(p => Number(p.id_menu)) || [];
-      if (menuIds.length > 0) {
-        await trx("mst_pengguna_menu").where("id_pengguna", id_pengguna).whereIn("id_menu", menuIds).del();
-      }
-
-      // 2. Jika reset_to_default === true, hapus semua override untuk pengguna ini dan selesai
-      if (reset_to_default) {
-        // Delete all custom permission rows for this user so they revert to default role permissions
-        await trx("mst_pengguna_menu").where("id_pengguna", id_pengguna).del();
-        return;
       }
 
       // 3. Simpan permissions khusus baru jika ada
