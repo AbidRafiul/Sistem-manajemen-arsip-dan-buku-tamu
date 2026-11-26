@@ -52,13 +52,15 @@ export async function seed(knex) {
     .onConflict("id_unit_kerja")
     .ignore();
 
-  // 3. Hapus data superadmin lama jika ada
+  // 3. Hapus data superadmin / administrator lama jika ada
   await knex("mst_pengguna_peran").where("id_pengguna", 1).del();
   await knex("mst_pengguna")
     .where("nama_pengguna", "superadmin@admin.com")
+    .orWhere("nama_pengguna", "administrator@admin.com")
+    .orWhere("id_pengguna", 1)
     .del();
 
-  const nama_pengguna = "superadmin@admin.com";
+  const nama_pengguna = "administrator@admin.com";
   const kata_sandiClear = "Superadmin321!";
 
   const ckata_sandi = process.env.USER_KEY + nama_pengguna + kata_sandiClear;
@@ -69,7 +71,7 @@ export async function seed(knex) {
   await knex("mst_pengguna").insert([
     {
       id_pengguna: 1,
-      nama_lengkap: "Superadmin SIAB",
+      nama_lengkap: "Administrator SIAB",
       nama_pengguna,
       surel: nama_pengguna,
       telepon: "08100000000",

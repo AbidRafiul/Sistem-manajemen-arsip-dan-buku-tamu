@@ -23,16 +23,8 @@ export const seed = async function (knex) {
   await knex("mst_peran").insert([
     {
       kode_peran: "SUPERADMIN",
-      nama_peran: "Superadmin",
-      deskripsi: "Akses tertinggi sistem",
-      status: "active",
-      created_at: dNow,
-      updated_at: dNow,
-    },
-    {
-      kode_peran: "ADM",
       nama_peran: "Administrator",
-      deskripsi: "Akses penuh sistem",
+      deskripsi: "Akses penuh konfigurasi sistem",
       status: "active",
       created_at: dNow,
       updated_at: dNow,

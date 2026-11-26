@@ -215,7 +215,7 @@ export async function seed(knex) {
   }
 
   // Also sync navigasi_pengguna for superadmin user (id_pengguna: 1)
-  const admRole = adminRoles.find(r => r.kode_peran === "ADM");
+  const admRole = adminRoles.find(r => r.kode_peran === "SUPERADMIN" || r.kode_peran === "ADM");
   if (admRole) {
     const menuTree = await buildAndCacheMenu(admRole.id_peran);
     await knex("navigasi_pengguna")

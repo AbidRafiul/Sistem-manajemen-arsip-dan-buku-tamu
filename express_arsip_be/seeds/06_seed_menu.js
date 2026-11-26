@@ -1,11 +1,11 @@
 export async function seed(knex) {
   const dNow = new Date();
   const adminRole = await knex("mst_peran")
-    .where("kode_peran", "ADM")
+    .where("kode_peran", "SUPERADMIN")
     .first();
 
   if (!adminRole) {
-    throw new Error("Peran ADM belum tersedia untuk seed dynamic menu");
+    throw new Error("Peran Administrator (SUPERADMIN) belum tersedia untuk seed dynamic menu");
   }
 
   // 0. Clear existing menu records safely to remove any dummy/duplicate data
@@ -410,9 +410,51 @@ export async function seed(knex) {
   await knex("mst_peran_menu").where("id_peran", adminRole.id_peran).del();
   await knex("mst_peran_menu").insert(uniquePeranMenus);
   
-  // Sync navigasi_pengguna
+  // 3. Daftarkan juga menu bawaan untuk seluruh peran lainnya agar mst_navigasi terisi lengkap
+  const allRoles = await knex("mst_peran").select("*");
+  const grantRoleMenus = async (roleCode, menuIds, perms = {}) => {
+    const role = allRoles.find(r => r.kode_peran === roleCode);
+    if (!role) return;
+    const rows = menuIds.map(menuId => ({
+      id_peran: role.id_peran,
+      id_menu: menuId,
+      hak_lihat: perms.view ?? 1,
+      hak_buat: perms.create ?? 1,
+      hak_ubah: perms.update ?? 1,
+      hak_hapus: perms.delete ?? 1,
+      hak_setuju: perms.approve ?? 1,
+      created_at: dNow,
+      updated_at: dNow
+    }));
+    await knex("mst_peran_menu").where("id_peran", role.id_peran).whereIn("id_menu", menuIds).del();
+    await knex("mst_peran_menu").insert(rows);
+  };
+
+  // Pimpinan (PMN): Dashboard, Monitoring Tamu, Persuratan & Disposisi, Arsip Dokumen
+  await grantRoleMenus("PMN", [13, 14, 20, 29, 22, 23, 24, 25, 26, 27, 10, 11, 12], { view: 1, create: 0, update: 0, delete: 0, approve: 1 });
+
+  // Sekretaris (SKR): Dashboard, Persuratan (Surat Masuk, Disposisi)
+  await grantRoleMenus("SKR", [13, 14, 23, 24, 25, 26, 27]);
+
+  // Staff Arsip (STF_ARS): Dashboard, Arsip Dokumen (Dokumen & Peminjaman), Master Data
+  await grantRoleMenus("STF_ARS", [13, 14, 10, 11, 12, 30, 3, 4, 5, 6, 7, 8, 9]);
+
+  // Staff Umum (STF_UMM): Dashboard, Monitoring Tamu, Pencarian Arsip & Pengajuan Pinjam
+  await grantRoleMenus("STF_UMM", [13, 14, 20, 29, 22, 10, 11, 12], { view: 1, create: 1, update: 0, delete: 0, approve: 0 });
+
+  // Resepsionis (RSP): Dashboard, Buku Tamu (Registrasi, Monitoring, Checkout)
+  await grantRoleMenus("RSP", [13, 14, 20, 29, 21, 22, 28]);
+
+  // Auditor (AUD): Dashboard, Arsip Dokumen
+  await grantRoleMenus("AUD", [13, 14, 10, 11], { view: 1, create: 0, update: 0, delete: 0, approve: 0 });
+
+  // 4. Bangun pohon navigasi cache untuk seluruh peran ke tabel mst_navigasi
   const { buildAndCacheMenu } = await import("../routes/v1/components/tools/menu_builder.js");
   
+  for (const role of allRoles) {
+    await buildAndCacheMenu(role.id_peran);
+  }
+
   if (superAdminRole) {
       const menuTreeSA = await buildAndCacheMenu(superAdminRole.id_peran);
       await knex("navigasi_pengguna")

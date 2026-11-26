@@ -333,11 +333,11 @@ export async function seed(knex) {
 
   await upsertRows(knex, "mst_pengguna", "nama_pengguna", [
     {
-      nama_lengkap: "Superadmin SIAB",
-      nama_pengguna: "superadmin@admin.com",
-      surel: "superadmin@admin.com",
+      nama_lengkap: "Administrator SIAB",
+      nama_pengguna: "administrator@admin.com",
+      surel: "administrator@admin.com",
       telepon: "08100000000",
-      kata_sandi: hashPassword("superadmin@admin.com", "Superadmin321!"),
+      kata_sandi: hashPassword("administrator@admin.com", "Superadmin321!"),
       id_cabang: 1, // Pusat Jakarta (dari 01_master_data.js)
       id_departemen: 1,
       id_divisi: 1,
@@ -366,7 +366,7 @@ export async function seed(knex) {
     },
   ]);
   const superadmin = await knex("mst_pengguna")
-    .where("nama_pengguna", "superadmin@admin.com")
+    .where("nama_pengguna", "administrator@admin.com")
     .first();
   const staff = await knex("mst_pengguna")
     .where("nama_pengguna", "staff.arsip@example.local")
@@ -449,7 +449,7 @@ export async function seed(knex) {
       file_path: "demo/documents/DOC-ADM-2026-001-v1.pdf",
       diunggah_oleh: "staff.arsip@example.local",
       status_persetujuan: "approved",
-      disetujui_oleh: "superadmin@admin.com",
+      disetujui_oleh: "administrator@admin.com",
       disetujui_pada: dNow,
       catatan_persetujuan: "Data demo disetujui",
       created_at: dNow,
@@ -465,7 +465,7 @@ export async function seed(knex) {
       tanggal_pinjam: "2026-06-18",
       tanggal_pengembalian: "2026-06-25",
       keperluan: "Referensi audit internal",
-      disetujui_oleh: "superadmin@admin.com",
+      disetujui_oleh: "administrator@admin.com",
       disetujui_pada: dNow,
       catatan_persetujuan: "Disetujui untuk audit",
       terlambat: 0,

@@ -25,7 +25,9 @@ export const authorizePermission = (menuPath, action = "hak_lihat") => {
         peranCode === "SUPERADMIN" ||
         peranCode === "SA" ||
         roleName === "Superadmin" ||
-        roleName === "SUPERADMIN"
+        roleName === "SUPERADMIN" ||
+        roleName === "Administrator" ||
+        roleName === "ADMINISTRATOR"
       ) {
         return next();
       }

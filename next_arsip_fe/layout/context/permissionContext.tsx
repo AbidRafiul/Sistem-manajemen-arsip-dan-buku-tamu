@@ -57,7 +57,7 @@ export const PermissionProvider = ({ children }: { children: React.ReactNode }) 
     const hasPermission = (menuName: string, actionType: keyof Permission): boolean => {
         // Jika Superadmin, berikan akses penuh (sebagai fallback di FE)
         const upperRole = String((session?.user as any)?.roleCode || (session?.user as any)?.role || '').toUpperCase();
-        if (upperRole === 'SA' || upperRole === 'SUPERADMIN') {
+        if (upperRole === 'SA' || upperRole === 'SUPERADMIN' || upperRole === 'ADMINISTRATOR') {
             return true;
         }
 
@@ -104,7 +104,7 @@ export const usePermissions = () => {
         if (exactMenu) menu = exactMenu;
 
         const upperRole = String((session?.user as any)?.roleCode || (session?.user as any)?.role || '').toUpperCase();
-        const isSuperadmin = upperRole === 'SA' || upperRole === 'SUPERADMIN';
+        const isSuperadmin = upperRole === 'SA' || upperRole === 'SUPERADMIN' || upperRole === 'ADMINISTRATOR';
 
         if (isSuperadmin) {
             canView = canCreate = canUpdate = canDelete = canApprove = true;
