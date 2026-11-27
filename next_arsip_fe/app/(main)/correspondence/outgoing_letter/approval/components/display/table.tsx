@@ -121,13 +121,19 @@ const extractIsiSuratFromFinal = (value?: string | null) => {
 
 const buildDetailPdfPreviewUrl = async (detailLetter: any, config?: any) => {
     const cfg = {
-        COMPANY_NAME: config?.COMPANY_NAME || "PT. MARSTECH GLOBAL",
-        COMPANY_ADDRESS: config?.COMPANY_ADDRESS || "JL. MARGATAMA ASRI IV NO. 3 KANIGORO, KARTOHARJO, MADIUN, JAWA TIMUR",
-        COMPANY_CONTACT: config?.COMPANY_CONTACT || "Telp. 0351-2812555 E-mail. info@marstech.co.id web. www.marstech.co.id",
+        COMPANY_NAME: config?.COMPANY_NAME && config.COMPANY_NAME !== "-" ? config.COMPANY_NAME : "PT. MARSTECH GLOBAL",
+        COMPANY_ADDRESS: config?.COMPANY_ADDRESS && config.COMPANY_ADDRESS !== "-" ? config.COMPANY_ADDRESS : "JL. MARGATAMA ASRI IV NO. 3 KANIGORO, KARTOHARJO, MADIUN, JAWA TIMUR",
+        COMPANY_CONTACT: config?.COMPANY_CONTACT && !config.COMPANY_CONTACT.includes("Telp. -") && config.COMPANY_CONTACT !== "Telp. " ? config.COMPANY_CONTACT : "Telp. 0351-2812555 E-mail. info@marstech.co.id web. www.marstech.co.id",
         COMPANY_LICENSE: config?.COMPANY_LICENSE || "SIUP : 503.4/ 29 - MIKRO/ 401.106/ 2018 TDP : 13.13.1.47.00655"
     };
 
-    const logoDataUrl = config?.COMPANY_LOGO || "";
+    let rawLogo = config?.COMPANY_LOGO || "";
+    if (rawLogo && !rawLogo.startsWith("data:") && !rawLogo.startsWith("http")) {
+        const basePath = process.env.NEXT_PUBLIC_API_DIR_PATH?.replace('/api', '') || '';
+        rawLogo = `${basePath}/uploads/config/logo_perusahaan/${rawLogo}`;
+    }
+
+    const logoDataUrl = (rawLogo ? await loadImageAsDataUrl(rawLogo).catch(() => "") : "") || (await loadImageAsDataUrl("/marstech-logo.png").catch(() => ""));
 
     const doc = new jsPDF({
         orientation: "p",
@@ -143,7 +149,21 @@ const buildDetailPdfPreviewUrl = async (detailLetter: any, config?: any) => {
     let cursorY = 40;
 
     if (logoDataUrl) {
-        doc.addImage(logoDataUrl, "PNG", 24, 9, 28, 0);
+        let ratio = 1;
+        try {
+            ratio = await new Promise<number>((resolve) => {
+                const img = new window.Image();
+                img.onload = () => resolve(img.naturalHeight / (img.naturalWidth || 1));
+                img.onerror = () => resolve(1);
+                img.src = logoDataUrl;
+            });
+        } catch {
+            ratio = 1;
+        }
+        const logoWidth = 24;
+        const logoHeight = logoWidth * ratio;
+        const yPos = 8 + (25 - logoHeight) / 2;
+        doc.addImage(logoDataUrl, "PNG", 18, yPos > 8 ? yPos : 8, logoWidth, logoHeight > 0 ? logoHeight : 22);
     }
     doc.setFont("times", "bold");
     doc.setFontSize(14);

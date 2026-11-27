@@ -36,33 +36,71 @@ router.post("/", async (req, res) => {
           return; // Selesai, hak akses pengguna kembali ke default peran
         }
       } else {
-        // Hapus override sebelumnya untuk menu-menu yang diperbarui
-        const menuIds = permissions.filter((p) => p.id_menu).map((p) => Number(p.id_menu));
-        if (menuIds.length > 0) {
-          await trx("mst_pengguna_menu").where("id_pengguna", id_pengguna).whereIn("id_menu", menuIds).del();
-        }
+        // Hapus override sebelumnya untuk seluruh menu user ini sebelum re-insert
+        await trx("mst_pengguna_menu").where("id_pengguna", id_pengguna).del();
       }
 
-      // 3. Simpan permissions khusus baru jika ada
+      // 2. Ambil default role permissions untuk user ini sebagai baseline pembanding
+      const userRoles = await trx("mst_pengguna_peran as mur")
+        .join("mst_peran as mr", "mur.id_peran", "mr.id_peran")
+        .select("mr.id_peran")
+        .where("mur.id_pengguna", id_pengguna)
+        .where((builder) => {
+          builder.where("mur.status", "active").orWhereNull("mur.status");
+        })
+        .where("mr.status", "active");
+
+      const roleIds = userRoles.map((r) => r.id_peran);
+      let roleMenus = [];
+      if (roleIds.length > 0) {
+        roleMenus = await trx("mst_peran_menu").whereIn("id_peran", roleIds);
+      }
+
+      const rolePermMap = {};
+      for (const pm of roleMenus) {
+        if (!rolePermMap[pm.id_menu]) {
+          rolePermMap[pm.id_menu] = { hak_lihat: 0, hak_buat: 0, hak_ubah: 0, hak_hapus: 0, hak_setuju: 0 };
+        }
+        rolePermMap[pm.id_menu].hak_lihat = Math.max(rolePermMap[pm.id_menu].hak_lihat, pm.hak_lihat ? 1 : 0);
+        rolePermMap[pm.id_menu].hak_buat = Math.max(rolePermMap[pm.id_menu].hak_buat, pm.hak_buat ? 1 : 0);
+        rolePermMap[pm.id_menu].hak_ubah = Math.max(rolePermMap[pm.id_menu].hak_ubah, pm.hak_ubah ? 1 : 0);
+        rolePermMap[pm.id_menu].hak_hapus = Math.max(rolePermMap[pm.id_menu].hak_hapus, pm.hak_hapus ? 1 : 0);
+        rolePermMap[pm.id_menu].hak_setuju = Math.max(rolePermMap[pm.id_menu].hak_setuju, pm.hak_setuju ? 1 : 0);
+      }
+
+      // 3. Simpan permissions khusus baru (override) jika berbeda dari baseline default peran
       if (Array.isArray(permissions) && permissions.length > 0) {
         const dNow = new Date();
         const insertData = [];
 
         for (const p of permissions) {
-          // Skip inserting rows where all permission flags are false (no override needed)
-          const anyTrue = p.hak_lihat || p.hak_buat || p.hak_ubah || p.hak_hapus || p.hak_setuju;
-          if (!anyTrue) {
-            continue;
-          }
-          if (p.id_menu) {
+          if (!p.id_menu) continue;
+          const menuId = Number(p.id_menu);
+          const base = rolePermMap[menuId] || { hak_lihat: 0, hak_buat: 0, hak_ubah: 0, hak_hapus: 0, hak_setuju: 0 };
+
+          const userLihat = p.hak_lihat ? 1 : 0;
+          const userBuat = p.hak_buat ? 1 : 0;
+          const userUbah = p.hak_ubah ? 1 : 0;
+          const userHapus = p.hak_hapus ? 1 : 0;
+          const userSetuju = p.hak_setuju ? 1 : 0;
+
+          // Cek apakah berbeda dari default peran (baik diberi hak ekstra MAUPUN dicabut haknya)
+          const isDiff =
+            userLihat !== base.hak_lihat ||
+            userBuat !== base.hak_buat ||
+            userUbah !== base.hak_ubah ||
+            userHapus !== base.hak_hapus ||
+            userSetuju !== base.hak_setuju;
+
+          if (isDiff) {
             insertData.push({
               id_pengguna: Number(id_pengguna),
-              id_menu: Number(p.id_menu),
-              hak_lihat: p.hak_lihat ? 1 : 0,
-              hak_buat: p.hak_buat ? 1 : 0,
-              hak_ubah: p.hak_ubah ? 1 : 0,
-              hak_hapus: p.hak_hapus ? 1 : 0,
-              hak_setuju: p.hak_setuju ? 1 : 0,
+              id_menu: menuId,
+              hak_lihat: userLihat,
+              hak_buat: userBuat,
+              hak_ubah: userUbah,
+              hak_hapus: userHapus,
+              hak_setuju: userSetuju,
               created_at: dNow,
               updated_at: dNow,
             });

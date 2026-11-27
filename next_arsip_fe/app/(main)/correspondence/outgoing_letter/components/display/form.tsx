@@ -444,16 +444,16 @@ const Form = ({ state, setState, formik, toast, getData, apiSaveLetter, apiUploa
     };
 
     const availableStatusOptions = useMemo(() => {
-        const manualOptions = [
+        const baseOptions = [
+            { label: "Menunggu Approval", value: "menunggu_approval" },
             { label: "Draft", value: "draft" },
             { label: "Terkirim", value: "terkirim" },
             { label: "Selesai", value: "selesai" },
         ];
 
         const currentStatus = formik.values.status;
-        if (currentStatus && !manualOptions.some((o) => o.value === currentStatus)) {
+        if (currentStatus && !baseOptions.some((o) => o.value === currentStatus)) {
             const autoLabels: Record<string, string> = {
-                menunggu_approval: "Menunggu Approval",
                 disetujui: "Disetujui",
                 ditolak: "Ditolak",
             };
@@ -462,11 +462,11 @@ const Form = ({ state, setState, formik, toast, getData, apiSaveLetter, apiUploa
                     label: autoLabels[currentStatus] || String(currentStatus),
                     value: currentStatus,
                 },
-                ...manualOptions,
+                ...baseOptions,
             ];
         }
 
-        return manualOptions;
+        return baseOptions;
     }, [formik.values.status]);
 
     const selectedTemplate = useMemo(
