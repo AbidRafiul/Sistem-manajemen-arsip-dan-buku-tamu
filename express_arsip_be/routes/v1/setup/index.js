@@ -6,6 +6,8 @@ import userCreate from "./user_login/user_create.js";
 import userUpdate from "./user_login/user_update.js";
 import userDelete from "./user_login/user_delete.js";
 import userDropdown from "./user_login/user_dropdown.js";
+import userPermissionsGet from "./user_login/user_permissions_get.js";
+import userPermissionsUpdate from "./user_login/user_permissions_update.js";
 
 import navBase from "./navigation//mst_navigation_data.js";
 import navUser from "./navigation/user_navigation_data.js";
@@ -25,6 +27,8 @@ router.use("/user-login/user-create", userCreate);
 router.use("/user-login/user-update", userUpdate);
 router.use("/user-login/user-delete", userDelete);
 router.use("/user-login/user-dropdown", userDropdown);
+router.use("/user-login/permissions/get", userPermissionsGet);
+router.use("/user-login/permissions/update", userPermissionsUpdate);
 // user
 router.use("/config-data", configData);
 router.use("/config-create", configCreate);

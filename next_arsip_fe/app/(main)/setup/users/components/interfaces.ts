@@ -57,6 +57,11 @@ export interface State {
     };
     session: Session | null;
     submittedData: initValue | null;
+    permissionsVisible?: boolean;
+    activeUserForPermissions?: any;
+    permissionsNodes?: any[];
+    permissionsLoading?: boolean;
+    permissionsSaving?: boolean;
     // 1. PERBAIKAN: Mendaftarkan masterData agar Typescript mengenali state dropdown
     masterData?: {
         branches: any[];
@@ -81,6 +86,7 @@ export interface TableProps {
     setNavBar?: React.Dispatch<React.SetStateAction<NavState>>;
     handleSave: (input: initValue) => Promise<void>;
     handleDelete: () => Promise<void>;
+    handleOpenPermissions?: (user: any) => void;
 }
 
 export interface FormProps {
@@ -92,6 +98,7 @@ export interface FormProps {
     // 2. PERBAIKAN: Mendaftarkan handler yang dikirim dari page.tsx
     handleSave: (input: initValue) => Promise<void>;
     handleDelete: () => Promise<void>;
+    handleOpenPermissions?: (user: any) => void;
 }
 
 export interface PrintProps {

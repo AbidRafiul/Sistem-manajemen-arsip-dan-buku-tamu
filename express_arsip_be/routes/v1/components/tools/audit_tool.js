@@ -27,6 +27,9 @@ export const recordAuditTrail = async (nama_pengguna, peran, action, req, status
     const actionColumn = pickColumn(auditColumns, ["aksi", "action"]);
     const ipColumn = pickColumn(auditColumns, ["alamat_ip", "ip_alamat", "ip_address"]);
     const userAgentColumn = pickColumn(auditColumns, ["agen_pengguna", "user_agent"]);
+    const tzColumn = pickColumn(auditColumns, ["tz"]);
+    const cTz = req?.headers?.["x-tz"] || req?.context?.tz || "Asia/Jakarta";
+
     if (!userColumn || !roleColumn || !actionColumn) {
       console.error("Gagal mencatat audit trail: kolom wajib audit tidak ditemukan");
       return;
@@ -36,7 +39,8 @@ export const recordAuditTrail = async (nama_pengguna, peran, action, req, status
       [roleColumn]: peran,
       [actionColumn]: action,
       status,
-      created_at: formatDateSystem()
+      created_at: formatDateSystem(),
+      ...(tzColumn ? { [tzColumn]: cTz } : {})
     };
     if (ipColumn) oPayload[ipColumn] = cIp;
     if (userAgentColumn) oPayload[userAgentColumn] = req?.headers?.["user-agent"] || "Unknown";

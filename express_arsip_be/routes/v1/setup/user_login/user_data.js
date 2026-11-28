@@ -36,6 +36,8 @@ router.post("/", async (req, res) => {
         "mu.id_jabatan",
         "mu.id_unit_kerja",
         "mu.status",
+        "mu.gagal_masuk",
+        "mu.terakhir_login",
         "mu.created_at",
         DB.raw("GROUP_CONCAT(mr.id_peran) as id_peran"),
         DB.raw("GROUP_CONCAT(mr.nama_peran SEPARATOR ', ') as role")

@@ -2,6 +2,7 @@ import DB from "../../../core/config/knex.js";
 import { Logging } from "../components/tools/servertool.js";
 import { formatDateSystem } from "../components/tools/general.js";
 import { applyMultiTenantFilter } from "../components/tools/filter_helper.js";
+import { checkUserPermission } from "../components/tools/permission_helper.js";
 
 const getTableColumns = async (tableName) => {
   try {
@@ -23,6 +24,18 @@ const pickColumn = (columns, candidates) => {
 const getDashboardSummary = async (req, res) => {
   const { startDate, endDate } = req.query;
   try {
+    const userId = req?.auth?.id_pengguna || req?.auth?.uniqueId || req?.context?.id_pengguna;
+
+    // Verifikasi hak akses dashboard eksekutif
+    const hasAccess = await checkUserPermission(userId, "/dashboard", "view");
+    if (!hasAccess) {
+      return res.status(403).json({
+        status: "error",
+        message: "Anda tidak memiliki hak akses untuk melihat ringkasan dashboard eksekutif.",
+        datetime: formatDateSystem(),
+      });
+    }
+
     const auditColumns = await getTableColumns("mst_riwayat_audit");
     const auditUserColumn = pickColumn(auditColumns, ["nama_pengguna", "username"]);
     const auditActionColumn = pickColumn(auditColumns, ["aksi", "action"]);

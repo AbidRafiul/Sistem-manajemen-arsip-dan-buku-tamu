@@ -2,6 +2,7 @@ import express from "express";
 import DB from "../../../core/config/knex.js";
 import { datetime, status, formatDateSystem } from "../components/tools/general.js";
 import { Logging } from "../components/tools/servertool.js";
+import { getUserEffectivePermissions } from "../components/tools/permission_helper.js";
 
 const router = express.Router();
 
@@ -29,9 +30,11 @@ router.get("/", async (req, res) => {
         "mu.telepon",
         "mu.surel",
         "mr.id_peran",
-        "mr.nama_peran as role"
+        "mr.nama_peran as role",
+        "mr.kode_peran as roleCode"
       )
       .where("mu.id_pengguna", userId)
+      .orderBy("mur.peran_utama", "desc")
       .first();
 
     if (!oData) {
@@ -42,23 +45,15 @@ router.get("/", async (req, res) => {
       });
     }
 
-    let permissions = [];
-    if (oData.id_peran) {
-      permissions = await DB("mst_peran_menu as pm")
-        .join("mst_menu as m", "pm.id_menu", "m.id_menu")
-        .select(
-          "m.nama_menu",
-          "m.jalur_menu as url",
-          "pm.hak_lihat",
-          "pm.hak_buat",
-          "pm.hak_ubah",
-          "pm.hak_hapus",
-          "pm.hak_setuju"
-        )
-        .where("pm.id_peran", oData.id_peran);
-    }
+    // Ambil effective permissions (menggabungkan multi-role + user overrides dari mst_pengguna_menu)
+    const effective = await getUserEffectivePermissions(userId, DB);
 
-    oData.permissions = permissions;
+    oData.permissions = effective.permissionsList;
+    if (effective.userRoles && effective.userRoles.length > 0) {
+      oData.role = effective.userRoles.map((r) => r.nama_peran).join(", ");
+      oData.roles = effective.userRoles;
+      oData.roleCode = effective.userRoles[0]?.kode_peran || oData.roleCode;
+    }
 
     return res.status(200).json({
       status: status.SUKSES,

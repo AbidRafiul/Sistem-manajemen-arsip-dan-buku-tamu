@@ -71,7 +71,8 @@ const Page = () => {
                 const oBody = {
                     kode_klasifikasi: input.kode_klasifikasi,
                     nama_klasifikasi: input.nama_klasifikasi,
-                    deskripsi: input.deskripsi
+                    deskripsi: input.deskripsi,
+                    status: input.status || 'active'
                 };
                 const res = await postData(apiEndpointCreate, oBody);
                 showSuccess(toast, res.data?.message || 'Berhasil Menyimpan Data');

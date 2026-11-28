@@ -197,9 +197,10 @@ export interface TableProps {
 }
 
 export interface FormProps {
-    state: State,
+    state: State;
     setState: React.Dispatch<React.SetStateAction<State>>;
-    formik: FormikProps<initValue>
+    formik: FormikProps<initValue>;
     handleGenerateAutoNumber?: () => Promise<void>;
-    toast: RefObject<Toast>
+    handleDelete?: () => void;
+    toast: RefObject<Toast>;
 }

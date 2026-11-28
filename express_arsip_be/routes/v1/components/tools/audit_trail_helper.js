@@ -31,6 +31,11 @@ export const logDocumentChange = async ({
       ? req.headers["x-forwarded-for"].split(",")[0].trim()
       : req?.ip || req?.connection?.remoteAddress || null;
 
+    const cTz =
+      req?.headers?.["x-tz"] ||
+      req?.context?.tz ||
+      "Asia/Jakarta";
+
     await DB("trx_riwayat_dokumen").insert({
       kode_dokumen: kodeDokumen,
       aksi: aksi,
@@ -38,6 +43,7 @@ export const logDocumentChange = async ({
       detail_json: detailJson ? JSON.stringify(detailJson) : null,
       dilakukan_oleh: cUser,
       ip_alamat: cIp,
+      tz: cTz,
       created_at: dNow,
     });
   } catch (error) {

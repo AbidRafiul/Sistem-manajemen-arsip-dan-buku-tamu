@@ -5,7 +5,7 @@ import { FormProps, initValue } from '../interfaces';
 import { MultiSelect } from 'primereact/multiselect';
 import { Button } from 'primereact/button';
 
-const ManageRoleForm = ({ state, setState, formik, handleSave }: FormProps) => {
+const ManageRoleForm = ({ state, setState, formik, handleSave, handleOpenPermissions }: FormProps) => {
     const isFormFieldInvalid = (name: keyof initValue) => !!(formik?.touched[name] && formik?.errors[name]);
 
     const getFormErrorMessage = (name: keyof initValue) => {
@@ -55,6 +55,25 @@ const ManageRoleForm = ({ state, setState, formik, handleSave }: FormProps) => {
                     <small className="text-color-secondary mt-1 line-height-3">
                         Hak akses pengguna akan digabungkan dari seluruh role yang dipilih di atas. Role pertama yang dipilih akan menjadi Peran Utama.
                     </small>
+
+                    {handleOpenPermissions && (
+                        <div className="flex justify-content-between align-items-center mt-2 p-2 surface-100 border-round">
+                            <span className="text-xs text-700">Ingin membatasi hak akses individual pengguna?</span>
+                            <Button
+                                type="button"
+                                label="Atur Hak Akses"
+                                icon="pi pi-shield"
+                                severity="help"
+                                text
+                                size="small"
+                                className="p-0 text-xs font-semibold"
+                                onClick={() => {
+                                    setState((p: any) => ({ ...p, manageRole: false }));
+                                    handleOpenPermissions(formik.values);
+                                }}
+                            />
+                        </div>
+                    )}
                 </div>
 
                 <div className="flex justify-content-end gap-2 mt-4">

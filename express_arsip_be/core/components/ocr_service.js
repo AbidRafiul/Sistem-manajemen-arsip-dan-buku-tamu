@@ -51,6 +51,8 @@ const getFileBuffer = async (relativeFilePath) => {
   const pathsToTry = [
     path.join(process.cwd(), cleaned),
     path.join(process.cwd(), "public", cleaned),
+    path.join(process.cwd(), "public", "uploads", cleaned),
+    path.join(process.cwd(), "uploads", cleaned),
     path.join(process.cwd(), "public/uploads/documents", path.basename(cleaned)),
     path.join(process.cwd(), "uploads/documents", path.basename(cleaned)),
   ];
@@ -217,7 +219,22 @@ export const processDocumentContent = async (
       extractedText = imgRes.text;
       numPages = 1;
     } else {
-      throw new Error(`Format file ${ext} belum didukung untuk OCR/ekstraksi teks`);
+      // Format file dokumen seperti .docx, .xlsx, .zip tidak memerlukan OCR gambar
+      await DB("trx_konten_dokumen")
+        .where("id_konten", idKonten)
+        .update({
+          konten_teks: "",
+          sumber_konten: "manual",
+          status_ocr: "skipped",
+          jumlah_halaman: 1,
+          pesan_error: `Ekstraksi OCR dilewati untuk format ${ext}`,
+          updated_at: new Date(),
+        });
+      return {
+        status: "skipped",
+        id_konten: idKonten,
+        message: `Format ${ext} tidak membutuhkan OCR`,
+      };
     }
 
     // Save result

@@ -46,13 +46,11 @@ const Form = ({ state, setState, formik, handleDelete }: any) => {
                         {getFormErrorMessage('deskripsi')}
                     </div>
 
-                    {state.edit && (
-                        <div className="flex flex-column gap-2 w-full">
-                            <label htmlFor="status" className="text-sm">Status</label>
-                            <Dropdown id="status" name="status" value={formik?.values.status} options={[{label: "Aktif", value: "active"}, {label: "Nonaktif", value: "nonactive"}]} onChange={formik?.handleChange} className={isFormFieldInvalid('status') ? 'p-invalid w-full' : 'w-full'} />
-                            {getFormErrorMessage('status')}
-                        </div>
-                    )}
+                    <div className="flex flex-column gap-2 w-full">
+                        <label htmlFor="status" className="text-sm">Status</label>
+                        <Dropdown id="status" name="status" value={formik?.values.status} options={[{ label: "Aktif", value: "active" }, { label: "Nonaktif", value: "nonactive" }]} onChange={formik?.handleChange} className={isFormFieldInvalid('status') ? 'p-invalid w-full' : 'w-full'} />
+                        {getFormErrorMessage('status')}
+                    </div>
 
                     <div className="mt-2">
                         <Button type="submit" label={state?.edit ? 'Perbarui' : 'Simpan'} className="w-full p-button-primary" loading={state?.load} disabled={state?.load} />

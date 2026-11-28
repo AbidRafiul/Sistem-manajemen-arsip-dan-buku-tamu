@@ -26,6 +26,7 @@ export interface State {
   letterTypes: any[];
   previewVisible: boolean;
   previewContent: string;
+  previewRow?: any;
   activeStep: number;
   submittedData: any;
 }

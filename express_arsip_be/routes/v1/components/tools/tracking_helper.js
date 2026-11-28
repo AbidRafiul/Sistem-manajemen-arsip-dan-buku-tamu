@@ -55,6 +55,7 @@ export const insertIncomingLetterTracking = async (trx, data) => {
 
   assignIfColumnExists(trackingPayload, trackingColumns, "processed_at", data.processed_at || new Date());
   assignIfColumnExists(trackingPayload, trackingColumns, "created_by", data.created_by || null);
+  assignIfColumnExists(trackingPayload, trackingColumns, "tz", data.tz || "Asia/Jakarta");
   assignIfColumnExists(trackingPayload, trackingColumns, "created_at", data.created_at || new Date());
   assignIfColumnExists(trackingPayload, trackingColumns, "updated_at", data.updated_at || new Date());
 

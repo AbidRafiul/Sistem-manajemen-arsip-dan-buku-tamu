@@ -56,8 +56,8 @@ export const PermissionProvider = ({ children }: { children: React.ReactNode }) 
 
     const hasPermission = (menuName: string, actionType: keyof Permission): boolean => {
         // Jika Superadmin, berikan akses penuh (sebagai fallback di FE)
-        const role = (session?.user as any)?.roleCode || (session?.user as any)?.role;
-        if (role === 'SA' || role === 'SUPERADMIN' || role === 'Superadmin') {
+        const upperRole = String((session?.user as any)?.roleCode || (session?.user as any)?.role || '').toUpperCase();
+        if (upperRole === 'SA' || upperRole === 'SUPERADMIN' || upperRole === 'ADMINISTRATOR') {
             return true;
         }
 
@@ -88,14 +88,23 @@ export const usePermissions = () => {
     let canApprove = false;
 
     if (context && !context.loading) {
+        const cleanPath = pathname?.replace(/\/$/, '') || '/';
+
         // Find permission by URL (start matching parent routes as fallback)
-        let menu = context.permissions.find(p => pathname.startsWith(p.url) && p.url !== '/');
+        let menu = context.permissions.find((p) => {
+            const cleanUrl = (p.url || '').replace(/\/$/, '');
+            return cleanUrl && cleanPath.startsWith(cleanUrl) && cleanUrl !== '/';
+        });
+
         // Prefer exact match
-        const exactMenu = context.permissions.find(p => p.url === pathname);
+        const exactMenu = context.permissions.find((p) => {
+            const cleanUrl = (p.url || '').replace(/\/$/, '');
+            return cleanUrl === cleanPath;
+        });
         if (exactMenu) menu = exactMenu;
 
-        const role = (session?.user as any)?.roleCode || (session?.user as any)?.role;
-        const isSuperadmin = role === 'SA' || role === 'SUPERADMIN' || role === 'Superadmin';
+        const upperRole = String((session?.user as any)?.roleCode || (session?.user as any)?.role || '').toUpperCase();
+        const isSuperadmin = upperRole === 'SA' || upperRole === 'SUPERADMIN' || upperRole === 'ADMINISTRATOR';
 
         if (isSuperadmin) {
             canView = canCreate = canUpdate = canDelete = canApprove = true;

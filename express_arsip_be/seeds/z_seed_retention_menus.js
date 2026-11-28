@@ -186,7 +186,6 @@ export async function seed(knex) {
   // 4. Hak akses peran (mst_peran_menu)
   const roles = await knex("mst_peran").select("*");
   const superadminRole = roles.find(r => r.kode_peran === "SUPERADMIN");
-  const admRole = roles.find(r => r.kode_peran === "ADM");
   const pmnRole = roles.find(r => r.kode_peran === "PMN"); // Pimpinan
   const stfArsRole = roles.find(r => r.kode_peran === "STF_ARS"); // Staff Arsip
 
@@ -224,18 +223,6 @@ export async function seed(knex) {
     await grant(superadminRole.id_peran, idPenomoranMenu, { view: 1, create: 1, update: 1, delete: 1, approve: 1 });
     await grant(superadminRole.id_peran, idPemusnahanMenu, { view: 1, create: 1, update: 1, delete: 1, approve: 1 });
   }
-  if (admRole) {
-    await grant(admRole.id_peran, idMasterData, { view: 1, create: 1, update: 1, delete: 1, approve: 1 });
-    await grant(admRole.id_peran, idMasterArsip, { view: 1, create: 1, update: 1, delete: 1, approve: 1 });
-    await grant(admRole.id_peran, idKlasifikasiMenu, { view: 1, create: 1, update: 1, delete: 1, approve: 1 });
-    await grant(admRole.id_peran, idKategoriMenu, { view: 1, create: 1, update: 1, delete: 1, approve: 1 });
-    await grant(admRole.id_peran, idJenisMenu, { view: 1, create: 1, update: 1, delete: 1, approve: 1 });
-    await grant(admRole.id_peran, idJenisSuratMenu, { view: 1, create: 1, update: 1, delete: 1, approve: 1 });
-    await grant(admRole.id_peran, idJadwalMenu, { view: 1, create: 1, update: 1, delete: 1, approve: 1 });
-    await grant(admRole.id_peran, idTemplateMenu, { view: 1, create: 1, update: 1, delete: 1, approve: 1 });
-    await grant(admRole.id_peran, idPenomoranMenu, { view: 1, create: 1, update: 1, delete: 1, approve: 1 });
-    await grant(admRole.id_peran, idPemusnahanMenu, { view: 1, create: 1, update: 1, delete: 1, approve: 1 });
-  }
 
   // PMN (Pimpinan - Hanya Lihat & Setuju/Review Pemusnahan)
   if (pmnRole) {
@@ -260,7 +247,7 @@ export async function seed(knex) {
   }
 
   // 6. Sync navigasi_pengguna for superadmin user (id_pengguna: 1)
-  const syncRole = admRole || superadminRole;
+  const syncRole = superadminRole;
   if (syncRole) {
     const menuTree = await buildAndCacheMenu(syncRole.id_peran);
     await knex("navigasi_pengguna")

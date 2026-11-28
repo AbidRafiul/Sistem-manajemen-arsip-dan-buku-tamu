@@ -68,7 +68,8 @@ const Page = () => {
                     kode_klasifikasi: input.kode_klasifikasi,
                     kode_kategori_dokumen: input.kode_kategori_dokumen,
                     nama_kategori_dokumen: input.nama_kategori_dokumen,
-                    deskripsi: input.deskripsi
+                    deskripsi: input.deskripsi,
+                    status: input.status || 'active'
                 };
                 const res = await putData(cEndPoint, oBody);
                 showSuccess(toast, res.data?.message || 'Berhasil Memperbarui Data');
@@ -77,7 +78,8 @@ const Page = () => {
                     kode_klasifikasi: input.kode_klasifikasi,
                     kode_kategori_dokumen: input.kode_kategori_dokumen,
                     nama_kategori_dokumen: input.nama_kategori_dokumen,
-                    deskripsi: input.deskripsi
+                    deskripsi: input.deskripsi,
+                    status: input.status || 'active'
                 };
                 const res = await postData(apiEndpointCreate, oBody);
                 showSuccess(toast, res.data?.message || 'Berhasil Menyimpan Data');

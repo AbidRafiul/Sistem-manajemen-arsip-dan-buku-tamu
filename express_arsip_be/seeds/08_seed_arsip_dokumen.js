@@ -158,10 +158,10 @@ export async function seed(knex) {
   // 5. SEED VERSI DOKUMEN (trx_versi_dokumen) - 1 versi per dokumen
 
   const versions = [
-    { id_versi: 1001, tanggal_transaksi: "2026-07-03", kode_dokumen: "DOC-ADM-2026-001", nomor_versi: 1, catatan_perubahan: "Versi awal (Draft Masukan)", file_path: "uploads/documents/st_monitoring_v1.pdf", diunggah_oleh: "staff.arsip@example.local", status_persetujuan: "approved", disetujui_oleh: "superadmin@admin.com", disetujui_pada: dNow, catatan_persetujuan: "Disetujui untuk digunakan", created_at: dNow, updated_at: dNow },
-    { id_versi: 1002, tanggal_transaksi: "2026-07-03", kode_dokumen: "DOC-KEU-2026-002", nomor_versi: 1, catatan_perubahan: "Versi awal hasil audit KAP", file_path: "uploads/documents/lap_keu_semester1_v1.pdf", diunggah_oleh: "staff.arsip@example.local", status_persetujuan: "approved", disetujui_oleh: "superadmin@admin.com", disetujui_pada: dNow, catatan_persetujuan: "Dokumen sah", created_at: dNow, updated_at: dNow },
-    { id_versi: 1003, tanggal_transaksi: "2026-07-03", kode_dokumen: "DOC-HRD-2026-003", nomor_versi: 1, catatan_perubahan: "SK Pengangkatan (Ttd Direksi)", file_path: "uploads/documents/sk_karyawan_tetap.pdf", diunggah_oleh: "staff.arsip@example.local", status_persetujuan: "approved", disetujui_oleh: "superadmin@admin.com", disetujui_pada: dNow, catatan_persetujuan: "Disetujui", created_at: dNow, updated_at: dNow },
-    { id_versi: 1004, tanggal_transaksi: "2026-07-03", kode_dokumen: "DOC-HUK-2026-004", nomor_versi: 1, catatan_perubahan: "MoU & PKS Final Cloud Service", file_path: "uploads/documents/pks_cloud_marshtech.pdf", diunggah_oleh: "staff.arsip@example.local", status_persetujuan: "approved", disetujui_oleh: "superadmin@admin.com", disetujui_pada: dNow, catatan_persetujuan: "Disetujui legalitas", created_at: dNow, updated_at: dNow }
+    { id_versi: 1001, tanggal_transaksi: "2026-07-03", kode_dokumen: "DOC-ADM-2026-001", nomor_versi: 1, catatan_perubahan: "Versi awal (Draft Masukan)", file_path: "uploads/documents/st_monitoring_v1.pdf", diunggah_oleh: "staff.arsip@example.local", status_persetujuan: "approved", disetujui_oleh: "administrator@admin.com", disetujui_pada: dNow, catatan_persetujuan: "Disetujui untuk digunakan", created_at: dNow, updated_at: dNow },
+    { id_versi: 1002, tanggal_transaksi: "2026-07-03", kode_dokumen: "DOC-KEU-2026-002", nomor_versi: 1, catatan_perubahan: "Versi awal hasil audit KAP", file_path: "uploads/documents/lap_keu_semester1_v1.pdf", diunggah_oleh: "staff.arsip@example.local", status_persetujuan: "approved", disetujui_oleh: "administrator@admin.com", disetujui_pada: dNow, catatan_persetujuan: "Dokumen sah", created_at: dNow, updated_at: dNow },
+    { id_versi: 1003, tanggal_transaksi: "2026-07-03", kode_dokumen: "DOC-HRD-2026-003", nomor_versi: 1, catatan_perubahan: "SK Pengangkatan (Ttd Direksi)", file_path: "uploads/documents/sk_karyawan_tetap.pdf", diunggah_oleh: "staff.arsip@example.local", status_persetujuan: "approved", disetujui_oleh: "administrator@admin.com", disetujui_pada: dNow, catatan_persetujuan: "Disetujui", created_at: dNow, updated_at: dNow },
+    { id_versi: 1004, tanggal_transaksi: "2026-07-03", kode_dokumen: "DOC-HUK-2026-004", nomor_versi: 1, catatan_perubahan: "MoU & PKS Final Cloud Service", file_path: "uploads/documents/pks_cloud_marshtech.pdf", diunggah_oleh: "staff.arsip@example.local", status_persetujuan: "approved", disetujui_oleh: "administrator@admin.com", disetujui_pada: dNow, catatan_persetujuan: "Disetujui legalitas", created_at: dNow, updated_at: dNow }
   ];
   await knex("trx_versi_dokumen").insert(versions);
 
@@ -176,7 +176,7 @@ export async function seed(knex) {
       tanggal_pinjam: "2026-07-01",
       tanggal_pengembalian: "2026-07-08",
       keperluan: "Pemeriksaan lampiran instruksi tim monitoring luar",
-      disetujui_oleh: "superadmin@admin.com",
+      disetujui_oleh: "administrator@admin.com",
       disetujui_pada: "2026-07-01 10:00:00",
       catatan_persetujuan: "Disetujui, jaga kerahasiaan berkas.",
       terlambat: 0,

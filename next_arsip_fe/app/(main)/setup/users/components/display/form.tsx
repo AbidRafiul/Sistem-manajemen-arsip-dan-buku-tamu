@@ -88,7 +88,7 @@ const Form = ({ state, setState, formik, handleSave, handleDelete }: FormProps) 
                             <InputText id="telepon" name="telepon" keyfilter={'int'} value={formik?.values.telepon} autoComplete="off" onChange={(e) => formik?.setFieldValue('telepon', e.target.value)} placeholder="089222333444" className={isFormFieldInvalid('telepon') ? 'p-invalid w-full' : 'w-full'} />
                             {getFormErrorMessage('telepon')}
                         </div>
-                        
+
                         <div className="flex flex-column gap-2 w-full">
                             <label htmlFor="kata_sandi" className="text-sm">Password</label>
                             <Password id="kata_sandi" name="kata_sandi" toggleMask value={formik?.values.kata_sandi} autoComplete="new-password" onChange={(e) => formik?.setFieldValue('kata_sandi', e.target.value)} className={isFormFieldInvalid('kata_sandi') ? 'p-invalid w-full' : 'w-full'} inputClassName="w-full" />
@@ -164,16 +164,10 @@ const Form = ({ state, setState, formik, handleSave, handleDelete }: FormProps) 
                 <div className="flex flex-column align-items-center text-center gap-4 py-4">
                     <i className="pi pi-exclamation-triangle text-red-500 text-6xl" />
                     <div>
-                        <h3 className="font-bold mb-2">{state.selectedUsers.length> 1 ? `Hapus ${state.selectedUsers.length} pengguna?` : 'Hapus pengguna ini?'}</h3>
+                        <h3 className="font-bold mb-2">{state.selectedUsers.length > 1 ? `Hapus ${state.selectedUsers.length} pengguna?` : 'Hapus data ini?'}</h3>
                         <p className="text-color-secondary">
-                            {state.selectedUsers.length> 1 ? (
-                                `Anda akan menghapus ${state.selectedUsers.length} pengguna yang dipilih`
-                            ) : (
-                                <>
-                                    You are going to delete this unit as follow : <strong>{state.selectedUsers[0]?.id_pengguna || ''}</strong>
-                                    {`(${state.selectedUsers[0]?.nama_lengkap})`}.
-                                </>
-                            )}
+                            {state.selectedUsers.length > 1 ? (
+                                `Anda akan menghapus ${state.selectedUsers.length} pengguna yang dipilih`) : null}
                             <br />
                             Data yang telah dihapus tidak dapat dikembalikan.
                         </p>

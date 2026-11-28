@@ -144,6 +144,10 @@ router.post("/", async (req, res) => {
       updated_at: formatDateSystem(),
     };
 
+    if (oDataUser.status === "active") {
+      oDataUser.gagal_masuk = 0;
+    }
+
     if (oPayload.kata_sandi) {
       const cKataSandi =
         process.env.USER_KEY + oPayload.nama_pengguna + oPayload.kata_sandi;
@@ -153,6 +157,9 @@ router.post("/", async (req, res) => {
 
     // TRANSAKSI UPDATE
     await DB.transaction(async (trx) => {
+      // 0. Clear any custom permission overrides for this user to avoid stale permissions
+      await trx('mst_pengguna_menu').where('id_pengguna', nUserId).del();
+
       // 1. Update mst_pengguna
       await trx("mst_pengguna").where("id_pengguna", nUserId).update(oDataUser);
 

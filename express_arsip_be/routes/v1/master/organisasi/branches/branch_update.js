@@ -37,10 +37,31 @@ router.post("/update", async (req, res) => {
       return res.status(422).json(oResult);
     }
 
+    const formattedKode = oPayload.kode_cabang
+      ? oPayload.kode_cabang.toUpperCase().startsWith("CB-")
+        ? `CB-${oPayload.kode_cabang.substring(3)}`
+        : `CB-${oPayload.kode_cabang}`
+      : null;
+
+    // Cek duplikasi kode cabang sebelum update
+    if (formattedKode) {
+      const existingCabang = await DB("mst_cabang")
+        .where("kode_cabang", formattedKode)
+        .whereNot("id_cabang", oPayload.id_cabang)
+        .first();
+      if (existingCabang) {
+        return res.status(422).json({
+          status: status.BAD_REQUEST,
+          message: `Kode cabang ${formattedKode} sudah digunakan (${existingCabang.nama_cabang}). Silakan gunakan kode lain.`,
+          datetime: formatDateSystem()
+        });
+      }
+    }
+
     const nUpdated = await DB("mst_cabang")
       .where("id_cabang", oPayload.id_cabang)
       .update({
-        kode_cabang: oPayload.kode_cabang ? (oPayload.kode_cabang.toUpperCase().startsWith("CB-") ? `CB-${oPayload.kode_cabang.substring(3)}` : `CB-${oPayload.kode_cabang}`) : null,
+        kode_cabang: formattedKode,
         nama_cabang: oPayload.nama_cabang || null,
         id_induk: oPayload.id_induk || null,
         alamat: oPayload.alamat || null,
@@ -68,6 +89,13 @@ router.post("/update", async (req, res) => {
     if (!nUpdated) return res.status(404).json({ message: "Data tidak ditemukan", datetime: formatDateSystem() });
     return res.status(200).json({ status: status.SUKSES, message: "Berhasil diupdate!", datetime: formatDateSystem() });
   } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY' || error.errno === 1062) {
+      return res.status(422).json({
+        status: status.BAD_REQUEST,
+        message: "Kode cabang sudah digunakan, silakan gunakan kode lain.",
+        datetime: datetime()
+      });
+    }
     const oResult = { status: status.BAD_REQUEST, message: "Gagal mengupdate", datetime: datetime() };
     Logging(error, { file: "update.js", func: "update", request: oPayload, response: oResult, user: cnama_pengguna });
     return res.status(500).json(oResult);

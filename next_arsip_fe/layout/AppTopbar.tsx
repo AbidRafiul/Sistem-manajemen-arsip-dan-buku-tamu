@@ -198,7 +198,7 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
                         <span className="font-bold text-sm text-700">{realZonedTime}</span>
                         <span className="text-400 font-normal mx-1">|</span>
                         <span className="text-sm font-normal text-600">
-                            {session?.user?.name || activeRole || 'Superadmin'}
+                            {session?.user?.name || activeRole || '-'}
                         </span>
                     </div>
 
@@ -371,7 +371,7 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
                                     style={{ width: '2.5rem', height: '2.5rem', background: 'linear-gradient(135deg, #4F46E5 0%, #3B82F6 100%)', color: '#FFFFFF', fontWeight: 'bold' }}
                                 />
                                 <div className="flex flex-column">
-                                    <span className="font-semibold text-sm text-900">{session?.user?.name || 'Super Admin'}</span>
+                                    <span className="font-semibold text-sm text-900">{session?.user?.name || '-'}</span>
                                     <span className="text-xs text-color-secondary">{activeRole}</span>
                                 </div>
                             </div>

@@ -58,6 +58,8 @@ const getUserByUsername = async (namaPengguna) => {
       "kata_sandi",
       "nama_lengkap",
       "status",
+      "gagal_masuk",
+      "terakhir_login",
       "id_cabang",
       "id_departemen",
       "id_divisi",
@@ -221,25 +223,56 @@ router.post("/", async (req, res) => {
       if (oCabang) cNamaCabang = oCabang.nama_cabang;
     }
 
+    if (oUser.status !== "active") {
+      return res.status(400).json({
+        status: status.GAGAL,
+        message: "Akun Anda dinonaktifkan atau belum aktif. Silakan hubungi Administrator.",
+        datetime: formatDateSystem(),
+      });
+    }
+
     const secret = process.env.USER_SECRET;
     const cKataSandi =
       process.env.USER_KEY + oUser.nama_pengguna + oPayload.kata_sandi;
 
     if (!hashEquals(hmac(cKataSandi, secret, "sha512"), oUser.kata_sandi)) {
+      const currentGagal = (Number(oUser.gagal_masuk) || 0) + 1;
+      const MAX_ATTEMPTS = 5;
+      const isLocked = currentGagal >= MAX_ATTEMPTS;
+
+      await DB("mst_pengguna")
+        .where("id_pengguna", oUser.id_pengguna)
+        .update({
+          gagal_masuk: currentGagal,
+          ...(isLocked ? { status: "inactive" } : {}),
+          updated_at: new Date(),
+        });
+
+      if (isLocked) {
+        return res.status(400).json({
+          status: status.GAGAL,
+          message: "Akun Anda telah dinonaktifkan karena 5 kali salah memasukkan kata sandi. Silakan hubungi Administrator.",
+          datetime: formatDateSystem(),
+        });
+      }
+
+      const sisa = MAX_ATTEMPTS - currentGagal;
       return res.status(400).json({
         status: status.GAGAL,
-        message: "kata_sandi salah",
+        message: `Kata sandi salah. Sisa percobaan: ${sisa} kali.`,
         datetime: formatDateSystem(),
       });
     }
 
-    if (oUser.status !== "active") {
-      return res.status(400).json({
-        status: status.GAGAL,
-        message: "User belum aktif",
-        datetime: formatDateSystem(),
+    // Reset gagal_masuk ke 0 dan catat tanggal & waktu terakhir_login
+    const dNow = new Date();
+    await DB("mst_pengguna")
+      .where("id_pengguna", oUser.id_pengguna)
+      .update({
+        gagal_masuk: 0,
+        terakhir_login: dNow,
+        updated_at: dNow,
       });
-    }
 
     const oUserPeran = await getUserRole(oUser);
     const peranId = oUserPeran?.id_peran || null;

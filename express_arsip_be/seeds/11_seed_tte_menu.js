@@ -123,7 +123,9 @@ export async function seed(knex) {
     await buildAndCacheMenu(idPeran);
   }
 
-  const admRole = await knex("mst_peran").where("kode_peran", "ADM").first();
+  const admRole = await knex("mst_peran")
+    .whereIn("kode_peran", ["SUPERADMIN", "ADM"])
+    .first();
   if (admRole) {
     const menuTree = await buildAndCacheMenu(admRole.id_peran);
     await knex("navigasi_pengguna")

@@ -16,6 +16,7 @@ import { Calendar } from "primereact/calendar";
 import { OverlayPanel } from "primereact/overlaypanel";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { apiEndpointGet } from "../endpoints";
+import { usePermissions } from '@/layout/context/permissionContext';
 
 import { TableData, TableProps } from "../interfaces";
 import Form, { extractIsiSuratFromFinal } from "./form";
@@ -102,11 +103,11 @@ const getTimelineLabel = (aktivitas: string, status: string) => {
     }
 };
 
-const Table = ({ 
-    state, 
-    setState, 
-    formik, 
-    getData, 
+const Table = ({
+    state,
+    setState,
+    formik,
+    getData,
     toast,
     handleSave,
     downloadDocx,
@@ -126,6 +127,8 @@ const Table = ({
     apiGetNomorPreview,
     apiGetConfig
 }: TableProps) => {
+    const permissions = usePermissions();
+    const { canCreate, canUpdate, canDelete } = permissions;
     const [uploading, setUploading] = useState(false);
     const [archiving, setArchiving] = useState(false);
     const [letterTypeOptions, setLetterTypeOptions] = useState<any[]>([]);
@@ -161,8 +164,8 @@ const Table = ({
         setArchiving(true);
         try {
             await executeArchiveLetter(
-                detailLetter.id_surat_keluar, 
-                state.session?.user?.name || "Sekretariat", 
+                detailLetter.id_surat_keluar,
+                state.session?.user?.name || "Sekretariat",
                 Number(getUserId(state)) || null
             );
             if (reloadDetail) await reloadDetail(detailLetter.id_surat_keluar);
@@ -282,7 +285,7 @@ const Table = ({
         confirmDialog({
             header: "Konfirmasi Hapus",
             message:
-                letters.length> 1
+                letters.length > 1
                     ? `Hapus ${letters.length} surat keluar yang dipilih dari daftar?`
                     : `Hapus surat ${letters[0].nomor_agenda || letters[0].nomor_surat} dari daftar?`,
             icon: "pi pi-exclamation-triangle",
@@ -387,41 +390,45 @@ const Table = ({
                 tooltip="Lihat Detail"
                 tooltipOptions={{ position: "top" }}
                 onClick={() => openDetail(rowData)} />
-            <Button icon="pi pi-pencil"
-                text
-                severity="secondary"
-                tooltip="Edit"
-                tooltipOptions={{ position: "top" }}
-                onClick={() => {
-                    formik.setValues({
-                        id_surat_keluar: rowData.id_surat_keluar,
-                        nomor_surat: rowData.nomor_surat,
-                        nomor_agenda: rowData.nomor_agenda,
-                        tanggal_surat: rowData.tanggal_surat?.slice(0, 10) || "",
-                        tanggal_kirim: rowData.tanggal_kirim?.slice(0, 10) || "",
-                        id_jenis_surat: rowData.id_jenis_surat,
-                        perihal: rowData.perihal,
-                        tujuan: rowData.tujuan,
-                        instansi_tujuan: rowData.instansi_tujuan || "",
-                        media_pengiriman: rowData.media_pengiriman || "",
-                        id_template: rowData.id_template || null,
-                        isi_surat: rowData.isi_surat || extractIsiSuratFromFinal(rowData.isi_surat_final),
-                        isi_surat_final: rowData.isi_surat_final || "",
-                        nama_pengirim: rowData.nama_pengirim || "",
-                        jabatan: rowData.jabatan || "",
-                        status: rowData.status,
-                        file_surat: null,
-                        created_by: rowData.created_by,
-                        updated_by: rowData.updated_by,
-                    });
-                    setState((p) => ({ ...p, add: false, edit: true }));
-                }} />
-            <Button icon="pi pi-trash"
-                text
-                severity="danger"
-                tooltip="Hapus"
-                tooltipOptions={{ position: "top" }}
-                onClick={() => confirmDelete([rowData])} />
+            {canUpdate && (
+                <Button icon="pi pi-pencil"
+                    text
+                    severity="secondary"
+                    tooltip="Edit"
+                    tooltipOptions={{ position: "top" }}
+                    onClick={() => {
+                        formik.setValues({
+                            id_surat_keluar: rowData.id_surat_keluar,
+                            nomor_surat: rowData.nomor_surat,
+                            nomor_agenda: rowData.nomor_agenda,
+                            tanggal_surat: rowData.tanggal_surat?.slice(0, 10) || "",
+                            tanggal_kirim: rowData.tanggal_kirim?.slice(0, 10) || "",
+                            id_jenis_surat: rowData.id_jenis_surat,
+                            perihal: rowData.perihal,
+                            tujuan: rowData.tujuan,
+                            instansi_tujuan: rowData.instansi_tujuan || "",
+                            media_pengiriman: rowData.media_pengiriman || "",
+                            id_template: rowData.id_template || null,
+                            isi_surat: rowData.isi_surat || extractIsiSuratFromFinal(rowData.isi_surat_final),
+                            isi_surat_final: rowData.isi_surat_final || "",
+                            nama_pengirim: rowData.nama_pengirim || "",
+                            jabatan: rowData.jabatan || "",
+                            status: rowData.status,
+                            file_surat: null,
+                            created_by: rowData.created_by,
+                            updated_by: rowData.updated_by,
+                        });
+                        setState((p) => ({ ...p, add: false, edit: true }));
+                    }} />
+            )}
+            {canDelete && (
+                <Button icon="pi pi-trash"
+                    text
+                    severity="danger"
+                    tooltip="Hapus"
+                    tooltipOptions={{ position: "top" }}
+                    onClick={() => confirmDelete([rowData])} />
+            )}
         </div>
     );
 
@@ -515,27 +522,31 @@ const Table = ({
 
                 <div className="flex justify-content-between mb-4">
                     <div className="flex flex-row align-items-center gap-2">
-                        <Button label="Tambah Surat"
-                        icon="pi pi-plus"
-                        outlined
-                       
-                        onClick={() => {
-                            formik.resetForm();
-                            setState((p) => ({ ...p, selectedLetters: [], add: true, edit: false }));
-                        }} />
-                    <Divider layout="vertical" className="hidden md:inline m-0" />
-                    <Button label={`Hapus${state.selectedLetters.length ? ` (${state.selectedLetters.length})` : ""}`}
-                        icon="pi pi-trash"
-                        severity="danger"
-                        outlined
-                        disabled={state.selectedLetters.length === 0}
-                        onClick={() => confirmDelete(state.selectedLetters)} />
-                    <Divider layout="vertical" className="hidden md:inline m-0" />
-                    <Button label="Refresh"
-                        icon="pi pi-refresh"
-                        outlined
-                        loading={state.load}
-                        onClick={refreshData} />
+                        {canCreate && (
+                            <Button label="Tambah Surat"
+                                icon="pi pi-plus"
+                                outlined
+
+                                onClick={() => {
+                                    formik.resetForm();
+                                    setState((p) => ({ ...p, selectedLetters: [], add: true, edit: false }));
+                                }} />
+                        )}
+                        {canCreate && canDelete && <Divider layout="vertical" className="hidden md:inline m-0" />}
+                        {canDelete && (
+                            <Button label={`Hapus${state.selectedLetters.length ? ` (${state.selectedLetters.length})` : ""}`}
+                                icon="pi pi-trash"
+                                severity="danger"
+                                outlined
+                                disabled={state.selectedLetters.length === 0}
+                                onClick={() => confirmDelete(state.selectedLetters)} />
+                        )}
+                        {(canCreate || canDelete) && <Divider layout="vertical" className="hidden md:inline m-0" />}
+                        <Button label="Refresh"
+                            icon="pi pi-refresh"
+                            outlined
+                            loading={state.load}
+                            onClick={refreshData} />
                     </div>
                 </div>
 
@@ -631,12 +642,12 @@ const Table = ({
                 </DataTable>
             </div>
 
-            <Form 
-                getData={getData} 
-                toast={toast} 
-                state={state} 
-                setState={setState} 
-                formik={formik} 
+            <Form
+                getData={getData}
+                toast={toast}
+                state={state}
+                setState={setState}
+                formik={formik}
                 handleSave={handleSave}
                 downloadDocx={downloadDocx}
                 getLetterTypeOptions={getLetterTypeOptions}
@@ -681,21 +692,21 @@ const Table = ({
                             <div className="flex align-items-center gap-2">
                                 {(() => {
                                     const isArchived = detailTrackings.some((t: any) => t.aktivitas === "surat_diarsipkan");
-                                    const canArchive = detailFiles.length> 0 && ["disetujui", "selesai", "terkirim"].includes(String(detailLetter?.status).toLowerCase());
+                                    const canArchive = detailFiles.length > 0 && ["disetujui", "selesai", "terkirim"].includes(String(detailLetter?.status).toLowerCase());
 
                                     if (isArchived) {
                                         return (
-                                            <Tag 
-                                                value="Sudah Diarsipkan" 
-                                                
-                                                icon="pi pi-bookmark-fill" 
+                                            <Tag
+                                                value="Sudah Diarsipkan"
+
+                                                icon="pi pi-bookmark-fill"
                                                 style={{ fontSize: "0.72rem", padding: "0.3rem 0.65rem" }} />
                                         );
                                     } else if (canArchive) {
                                         return (
                                             <Button label="Arsipkan ke EDMS"
                                                 icon="pi pi-archive"
-                                               
+
                                                 loading={archiving}
                                                 onClick={confirmArchiveLetter}
                                                 style={{ fontSize: "0.75rem", padding: "0.3rem 0.65rem" }} />
@@ -728,7 +739,7 @@ const Table = ({
 
                         <Divider className="my-0" />
 
-                        {(detailFiles.length> 0 || detailLetter?.isi_surat_final) && (
+                        {(detailFiles.length > 0 || detailLetter?.isi_surat_final) && (
                             <>
                                 <div>
                                     <div className="font-bold text-900 flex align-items-center gap-2 mb-3">
@@ -841,7 +852,7 @@ const Table = ({
                                 </div>
                             </div>
 
-                            {detailFiles.length> 0 ? (
+                            {detailFiles.length > 0 ? (
                                 <div className="flex flex-column gap-2">
                                     {detailFiles.map((file, idx) => {
                                         const fileId = file.id_file_surat_keluar || file.id_surat_keluar;
@@ -862,7 +873,7 @@ const Table = ({
                                                     </div>
                                                 </div>
                                                 {fileUrl && (
-                                                    <a 
+                                                    <a
                                                         href={fileUrl}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
@@ -892,7 +903,7 @@ const Table = ({
                                 Alur & Histori Approval
                             </div>
 
-                            {detailTrackings.length> 0 ? (
+                            {detailTrackings.length > 0 ? (
                                 <div className="flex flex-column gap-4 pl-3 py-2 relative" style={{ borderLeft: "2px solid var(--surface-200)" }}>
                                     {detailTrackings.map((tracking: any, idx: number) => (
                                         <div key={tracking.id_tracking || idx} className="relative flex align-align-items-center gap-3">
